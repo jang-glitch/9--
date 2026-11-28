@@ -30,8 +30,8 @@ export const GAME_CONFIG = {
     progressKey: 'bubble-tea-store-progress',
   },
   upgrades: [
-    { id: 'teaBase', name: '티 베이스 추출기', cost: 15, wageBonus: 1 },
-    { id: 'seating', name: '대기석 확장', cost: 30, satisfactionBonus: 1 },
-    { id: 'renewal', name: '매장 리뉴얼', cost: 50, wageBonus: 2 },
+    { id: 'teaBase', name: '프리미엄 셰이커', cost: 15, wageBonus: 1 },
+    { id: 'seating', name: '바 좌석 확장', cost: 30, satisfactionBonus: 1 },
+    { id: 'renewal', name: '바 리뉴얼', cost: 50, wageBonus: 2 },
   ],
 };
