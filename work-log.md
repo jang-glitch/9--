@@ -39,3 +39,5 @@
 2026-11-25 17:45 / GitHub Pages 실행 문제 조사 / prompt.txt, work-log.md / 배포 파일·응답 헤더·SDK 동작을 확인했으나 재현할 원인을 찾지 못해 증상 확인을 요청했다.
 2026-11-25 17:50 / 콘솔 오류 원인 확인 / prompt.txt, work-log.md / 브라우저가 export 추가 전 game.js 캐시를 쓴 것으로 판단해 코드 수정 없이 강력 새로고침을 안내했다.
 2026-11-25 17:55 / 배포된 game.js 확인 / prompt.txt, work-log.md / 서버에는 export가 있는 새 파일이 있어 사용자 브라우저 캐시 문제로 판단했다.
+2026-11-28 18:10 / 화면 비율 유지 확대·축소 및 가운데 정렬 / game.js, style.css, prompt.txt, work-log.md / 명세의 비율 유지 항목에 맞춰 Phaser Scale FIT·CENTER_BOTH를 쓰고, 창 전체를 쓰도록 제목을 숨기고 고정 폭을 제거했다. 캔버스 테두리는 클릭 좌표 어긋남을 막기 위해 제거했다.
+2026-11-28 18:20 / 화면 비율 유지 동작 확인 / prompt.txt, work-log.md / 사용자가 Live Server에서 비율 유지·클릭·1~3레벨 진행을 확인해 추가 수정 없이 마무리했다.
