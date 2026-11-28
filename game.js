@@ -128,7 +128,7 @@ class BubbleTeaScene extends Phaser.Scene {
   }
 
   drawHud() {
-    this.add.text(28, 20, `레벨 ${this.level.id} · 알바`, this.textStyle(22, '#2d2427', true));
+    this.add.text(28, 20, `레벨 ${this.level.id} · 견습 바텐더`, this.textStyle(22, '#2d2427', true));
     this.add.text(28, 52, `남은 시간 ${this.remainingTime}초`, this.textStyle(18, '#2d2427'));
     this.add.text(300, 20, `매출 ${this.sales} / ${this.level.targetSales} 코인`, this.textStyle(22, '#2d2427', true));
     this.add.text(300, 52, `보유 돈 ${this.progress.coins} · 경험치 ${this.progress.experience}`, this.textStyle(18, '#2d2427'));
@@ -254,7 +254,7 @@ class BubbleTeaScene extends Phaser.Scene {
     this.add.text(480, 125, success ? '레벨 성공!' : '레벨 실패', this.textStyle(34, '#ffffff', true)).setOrigin(0.5);
     this.add.text(480, 170, message, this.textStyle(18, '#ffffff')).setOrigin(0.5);
     this.add.text(480, 202, `보유 돈 ${this.progress.coins} · 경험치 ${this.progress.experience}`, this.textStyle(17, '#ffffff')).setOrigin(0.5);
-    this.add.text(480, 242, '매장 업그레이드', this.textStyle(20, '#ffffff', true)).setOrigin(0.5);
+    this.add.text(480, 242, '바 업그레이드', this.textStyle(20, '#ffffff', true)).setOrigin(0.5);
     GAME_CONFIG.upgrades.forEach((upgrade, index) => {
       const purchased = this.progress.purchasedUpgradeIds.includes(upgrade.id);
       const label = purchased ? `${upgrade.name} · 구매 완료` : `${upgrade.name} · ${upgrade.cost}코인`;
