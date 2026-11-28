@@ -36,3 +36,6 @@
 2026-11-25 17:06 / 출시 항목 추가 / spec (1).md, prompt.txt, work-log.md / 사용자 요청에 따라 기존 내용은 그대로 두고 명세 끝에 배포·SDK·광고·결제 방침을 추가했다.
 2026-11-25 17:20 / 원스토어 SDK 연동 변경안 작성 / prompt.txt, work-log.md / 공식 문서 확인 후 코드 수정 전에 변경 계획만 제시했다.
 2026-11-25 17:35 / 원스토어 웹게임 SDK 기본 연동 / onestore.js, index.html, game.js, work-log.md / 승인된 변경안대로 SDK 초기화 후 Phaser와 게임을 불러오고, 원스토어 앱에서만 진행률·시작 알림과 pause/resume을 처리했다.
+2026-11-25 17:45 / GitHub Pages 실행 문제 조사 / prompt.txt, work-log.md / 배포 파일·응답 헤더·SDK 동작을 확인했으나 재현할 원인을 찾지 못해 증상 확인을 요청했다.
+2026-11-25 17:50 / 콘솔 오류 원인 확인 / prompt.txt, work-log.md / 브라우저가 export 추가 전 game.js 캐시를 쓴 것으로 판단해 코드 수정 없이 강력 새로고침을 안내했다.
+2026-11-25 17:55 / 배포된 game.js 확인 / prompt.txt, work-log.md / 서버에는 export가 있는 새 파일이 있어 사용자 브라우저 캐시 문제로 판단했다.
