@@ -68,3 +68,7 @@
 2026-11-29 02:05 / 창 가장자리 여백 확인 / prompt.txt, work-log.md / 사용자가 여백이 남색으로 보이는 것을 확인해 추가 수정 없이 마무리했다.
 2026-11-29 02:10 / Web Audio 효과음 3종 추가 / sfx.js(새 파일), game.js, onestore.js, prompt.txt, work-log.md / 효과음은 sfx.js에 모으고 game.js에는 재료 선택·틀림·전달 지점에 호출 한 줄씩만 넣었으며, Phaser 사운드와 별개인 AudioContext라 원스토어 pause·resume에서 따로 멈추고 다시 켜도록 연결했다.
 2026-11-29 02:15 / 효과음 동작 확인 / prompt.txt, work-log.md / 사용자가 세 효과음과 볼륨을 확인해 추가 수정 없이 마무리했다.
+2026-11-29 02:20 / CREDITS.md 작성 / CREDITS.md(새 파일), prompt.txt, work-log.md / 프로젝트에 이미지·소리 파일이 없음을 확인해 코드 위치 기준으로 정리했고, 정하지 않았거나 이 자리에서 확인하지 못한 라이선스는 모두 [확인 필요]로 남겼다.
+2026-11-29 02:25 / CREDITS.md 출처·라이선스 칸 채우기 / CREDITS.md, prompt.txt, work-log.md / 별도 제작자 칸이 없어 직접 만든 항목의 출처 칸에 제작자 문구를 넣었고, 지정받지 않은 Pretendard 출처 칸과 '확인할 것' 절은 지시대로 그대로 두었다.
+2026-11-29 02:30 / CREDITS.md Pretendard 출처 채우기와 '확인할 것' 삭제 / CREDITS.md, prompt.txt, work-log.md / 모든 칸이 채워져 맞지 않게 된 '확인할 것' 절만 지우고 표는 Pretendard 출처 칸 하나만 바꿨다.
+2026-11-29 02:35 / CREDITS.md 확인 / prompt.txt, work-log.md / 사용자가 모든 칸이 채워진 것을 확인해 추가 수정 없이 마무리했다.

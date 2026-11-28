@@ -1,0 +1,39 @@
+# CREDITS — 말해바(Bar)
+
+이 게임에는 외부 이미지 파일과 소리 파일이 없다. 그래픽은 모두 코드로 그리고, 효과음은 모두 코드로 합성한다.
+
+## 그래픽
+
+| 파일(코드 위치) | 쓰임 | 만든 방법 | 출처 | 라이선스 |
+|---|---|---|---|---|
+| `game.js` `render()` | 플레이 화면 배경, HUD·제조대 패널, 카운터 윗선 | Phaser 3 도형(rectangle)으로 코드에서 그림 | Claude Code와 함께 작성한 코드 | 직접 제작 |
+| `game.js` `drawHud()` | 남은 시간·매출·돈·경험치·시급 표시, 매출 진행 막대 | Phaser 3 텍스트와 도형 | Claude Code와 함께 작성한 코드 | 직접 제작 |
+| `game.js` `drawSign()` | '말해바(Bar)' 네온 간판 | Phaser 3 텍스트 + 그림자(빛 번짐) 효과 | Claude Code와 함께 작성한 코드 (가상 브랜드명, 실제 상표 아님) | 직접 제작 |
+| `game.js` `drawCustomer()` | 손님 그림(머리·눈·몸), 이름, 만족도 하트 | Phaser 3 원·둥근 사각형·텍스트 | Claude Code와 함께 작성한 코드 | 직접 제작 |
+| `game.js` `drawOrderCard()`, `drawGlass()` | 현재 주문 카드, 제조 단계 목록, 채워지는 잔 그림 | Phaser 3 그래픽(다각형)·텍스트 | Claude Code와 함께 작성한 코드 | 직접 제작 |
+| `game.js` `drawQueue()` | 대기열 손님 카드 | Phaser 3 둥근 사각형·텍스트 | Claude Code와 함께 작성한 코드 | 직접 제작 |
+| `game.js` `playButton()`, `roundedPanel()` | 플레이 화면의 재료 버튼, 전달 버튼, 둥근 패널 | Phaser 3 그래픽(둥근 사각형) | Claude Code와 함께 작성한 코드 | 직접 제작 |
+| `game.js` `drawResult()`, `button()` | 결과 화면(성공·실패 안내, 바 업그레이드 버튼) | Phaser 3 도형·텍스트 | Claude Code와 함께 작성한 코드 | 직접 제작 |
+| `style.css` `:root` | 게임 화면 바깥 여백의 남색 배경 | CSS 배경색 | Claude Code와 함께 작성한 코드 | 직접 제작 |
+
+## 소리
+
+| 파일(코드 위치) | 쓰임 | 만든 방법 | 출처 | 라이선스 |
+|---|---|---|---|---|
+| `sfx.js` `playClick()` | 재료 버튼을 누를 때 (0.1초) | Web Audio API 사인파 660Hz 합성 | Claude Code와 함께 작성한 코드 | 직접 제작 |
+| `sfx.js` `playSuccess()` | 주문 성공 (0.3초) | Web Audio API 삼각파 880Hz → 1320Hz 두 음 합성 | Claude Code와 함께 작성한 코드 | 직접 제작 |
+| `sfx.js` `playMistake()` | 순서가 틀렸을 때 (0.3초) | Web Audio API 삼각파 220Hz → 90Hz 하강음 합성 | Claude Code와 함께 작성한 코드 | 직접 제작 |
+
+## 글꼴 (게임 파일에 포함하지 않음)
+
+| 파일(코드 위치) | 쓰임 | 만든 방법 | 출처 | 라이선스 |
+|---|---|---|---|---|
+| `game.js` `PLAY_FONT` — Pretendard | 플레이 화면 글자 (기기에 설치된 경우만) | 기존 글꼴 사용, 불러오지 않음 | github.com/orioncactus/pretendard | SIL Open Font License 1.1 |
+| `game.js` `PLAY_FONT` — Malgun Gothic | Pretendard가 없을 때 플레이 화면 글자 | 기기 시스템 글꼴 사용 | Windows 시스템 글꼴 | 기기 기본 글꼴(게임에 포함해 배포하지 않음) |
+| `game.js` `textStyle()` — Arial | 결과 화면 글자 | 기기 시스템 글꼴 사용 | 시스템 글꼴 | 기기 기본 글꼴(게임에 포함해 배포하지 않음) |
+
+## 그래픽을 그리는 데 쓴 라이브러리
+
+| 파일(코드 위치) | 쓰임 | 만든 방법 | 출처 | 라이선스 |
+|---|---|---|---|---|
+| `onestore.js` `PHASER_URL` — Phaser 3.80.1 | 위 그래픽을 화면에 그리는 게임 엔진 | CDN에서 불러옴 | cdn.jsdelivr.net/npm/phaser@3.80.1 | MIT 라이선스, phaser.io |
