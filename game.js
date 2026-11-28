@@ -4,6 +4,10 @@ import { buyUpgrade, getMaxSatisfaction, getWageBonus, loadProgress, resetProgre
 import { STAGE_DATA } from './stageData.js';
 
 const COLORS = { ink: 0x2d2427, background: 0xf7f1eb, counter: 0xd8b99a, card: 0xffffff, accent: 0x8b3a52, good: 0x49764d, bad: 0xb44747 };
+const NEON = { background: 0x1e2233, panel: 0x2a2f45, player: 0x4fd8ff, waiting: 0xb57cff, good: 0x7cff6b, bad: 0xff5a36 };
+const PLAY_TEXT = { light: '#f2f3f8', dark: '#1e2233', player: '#4fd8ff', good: '#7cff6b', bad: '#ff5a36' };
+const PLAY_FONT = { family: 'Pretendard, "Malgun Gothic", sans-serif', big: 32, body: 18, small: 13 };
+const MUTED_ALPHA = 0.65;
 
 function getQueryStageIndex() {
   const id = Number(new URLSearchParams(window.location.search).get(GAME_CONFIG.startup.stageQueryParameter));
@@ -117,9 +121,12 @@ class BubbleTeaScene extends Phaser.Scene {
 
   render() {
     this.children.removeAll(true);
-    this.add.rectangle(480, 300, GAME_CONFIG.canvas.width, GAME_CONFIG.canvas.height, COLORS.background);
-    this.add.rectangle(480, 468, GAME_CONFIG.canvas.width, 264, COLORS.counter);
+    this.add.rectangle(480, 300, GAME_CONFIG.canvas.width, GAME_CONFIG.canvas.height, NEON.background);
+    this.add.rectangle(480, 35, GAME_CONFIG.canvas.width, 70, NEON.panel);
+    this.add.rectangle(480, 485, GAME_CONFIG.canvas.width, 230, NEON.panel);
+    this.add.rectangle(480, 371, GAME_CONFIG.canvas.width, 2, NEON.player, 0.35);
     this.drawHud();
+    this.drawSign();
     this.drawCustomer();
     this.drawOrderCard();
     this.drawQueue();
@@ -128,52 +135,95 @@ class BubbleTeaScene extends Phaser.Scene {
   }
 
   drawHud() {
-    this.add.text(28, 20, `레벨 ${this.level.id} · 견습 바텐더`, this.textStyle(22, '#2d2427', true));
-    this.add.text(28, 52, `남은 시간 ${this.remainingTime}초`, this.textStyle(18, '#2d2427'));
-    this.add.text(300, 20, `매출 ${this.sales} / ${this.level.targetSales} 코인`, this.textStyle(22, '#2d2427', true));
-    this.add.text(300, 52, `보유 돈 ${this.progress.coins} · 경험치 ${this.progress.experience}`, this.textStyle(18, '#2d2427'));
-    this.add.text(710, 20, `시급 보너스 +${getWageBonus(this.progress)}코인`, this.textStyle(18, '#49764d', true));
+    const label = (x, text) => this.add.text(x, 8, text, this.playText(PLAY_FONT.small)).setAlpha(MUTED_ALPHA);
+    label(28, `레벨 ${this.level.id} · 견습 바텐더`);
+    this.add.text(28, 24, `${this.remainingTime}초`, this.playText(PLAY_FONT.big, this.remainingTime <= 10 ? PLAY_TEXT.bad : PLAY_TEXT.light, true));
+    label(220, '매출 / 목표 (코인)');
+    this.add.text(220, 22, `${this.sales} / ${this.level.targetSales}`, this.playText(PLAY_FONT.big, PLAY_TEXT.light, true));
+    const salesRatio = Math.min(1, this.sales / this.level.targetSales);
+    this.add.rectangle(220, 63, 180, 4, NEON.background).setOrigin(0, 0.5);
+    if (salesRatio > 0) this.add.rectangle(220, 63, 180 * salesRatio, 4, NEON.good).setOrigin(0, 0.5);
+    label(480, '보유 돈');
+    this.add.text(480, 32, `${this.progress.coins} 코인`, this.playText(PLAY_FONT.body, PLAY_TEXT.light, true));
+    label(640, '경험치');
+    this.add.text(640, 32, `${this.progress.experience}`, this.playText(PLAY_FONT.body, PLAY_TEXT.light, true));
+    label(790, '시급 보너스');
+    this.add.text(790, 32, `+${getWageBonus(this.progress)}코인`, this.playText(PLAY_FONT.body, PLAY_TEXT.good, true));
+  }
+
+  drawSign() {
+    this.add.text(480, 116, '말해바(Bar)', this.playText(PLAY_FONT.big, PLAY_TEXT.player, true))
+      .setOrigin(0.5).setShadow(0, 0, PLAY_TEXT.player, 14, false, true);
   }
 
   drawCustomer() {
     const order = this.getSelectedOrder();
+    this.roundedPanel(174, 268, 246, 200, NEON.waiting);
     if (!order) {
-      this.add.text(174, 290, '다음 손님을\n기다리는 중입니다.', this.textStyle(20, '#6b5a5e', true)).setOrigin(0.5);
+      this.add.text(174, 268, '다음 손님을\n기다리는 중입니다.', this.playText(PLAY_FONT.body, PLAY_TEXT.light, true)).setOrigin(0.5).setAlign('center').setAlpha(MUTED_ALPHA);
       return;
     }
-    this.add.rectangle(174, 280, 246, 225, 0xfffbf6, 0.9).setStrokeStyle(2, COLORS.ink);
-    this.add.circle(174, 216, 48, 0xf0c7a5);
-    this.add.circle(157, 208, 6, COLORS.ink);
-    this.add.circle(191, 208, 6, COLORS.ink);
-    this.add.arc(174, 228, 20, 0, 180, false).setStrokeStyle(3, COLORS.ink);
-    this.add.rectangle(174, 267, 102, 70, COLORS.accent).setOrigin(0.5, 0);
-    this.add.text(174, 350, order.customerName, this.textStyle(22, '#2d2427', true)).setOrigin(0.5);
-    this.add.text(174, 382, `만족도 ${'♥'.repeat(order.satisfaction)}${'♡'.repeat(order.maxSatisfaction - order.satisfaction)}`, this.textStyle(16, '#8b3a52')).setOrigin(0.5);
+    this.add.circle(174, 212, 32, NEON.waiting);
+    this.add.circle(162, 208, 4, NEON.background);
+    this.add.circle(186, 208, 4, NEON.background);
+    this.add.graphics().fillStyle(NEON.waiting, 0.55).fillRoundedRect(134, 250, 80, 48, 18);
+    this.add.text(174, 320, order.customerName, this.playText(PLAY_FONT.body, PLAY_TEXT.light, true)).setOrigin(0.5);
+    const hearts = `만족도 ${'♥'.repeat(order.satisfaction)}${'♡'.repeat(order.maxSatisfaction - order.satisfaction)}`;
+    this.add.text(174, 348, hearts, this.playText(PLAY_FONT.body, order.satisfaction <= 1 ? PLAY_TEXT.bad : PLAY_TEXT.light)).setOrigin(0.5);
   }
 
   drawOrderCard() {
     const order = this.getSelectedOrder();
-    this.add.rectangle(480, 266, 324, 230, COLORS.card).setStrokeStyle(2, COLORS.ink);
+    this.roundedPanel(480, 266, 324, 200, NEON.player);
     if (!order) {
-      this.add.text(480, 250, '다음 주문 대기 중', this.textStyle(24, '#6b5a5e', true)).setOrigin(0.5);
+      this.add.text(480, 266, '다음 주문 대기 중', this.playText(PLAY_FONT.body, PLAY_TEXT.light, true)).setOrigin(0.5).setAlpha(MUTED_ALPHA);
       return;
     }
-    this.add.text(332, 162, '현재 주문', this.textStyle(22, '#2d2427', true));
-    this.add.text(332, 200, order.name, this.textStyle(28, '#8b3a52', true));
-    this.add.text(332, 245, `제조 순서: ${order.steps.join(' → ')}`, this.textStyle(14, '#2d2427')).setWordWrapWidth(290);
-    this.add.text(332, 320, `판매가 ${GAME_CONFIG.rewards.orderPrice}코인`, this.textStyle(17, '#49764d', true));
+    this.add.text(336, 176, '현재 주문', this.playText(PLAY_FONT.small)).setAlpha(MUTED_ALPHA);
+    this.add.text(628, 176, `판매가 ${GAME_CONFIG.rewards.orderPrice}코인`, this.playText(PLAY_FONT.small, PLAY_TEXT.good)).setOrigin(1, 0);
+    this.add.text(336, 194, order.name, this.playText(PLAY_FONT.body, PLAY_TEXT.light, true));
+    order.steps.forEach((step, index) => {
+      const done = index < this.selectedSteps.length;
+      const current = index === this.selectedSteps.length;
+      const color = done ? PLAY_TEXT.good : current ? PLAY_TEXT.player : PLAY_TEXT.light;
+      const text = this.add.text(336, 224 + index * 26, `${index + 1}. ${step}${done ? ' ✓' : ''}`, this.playText(PLAY_FONT.body, color, current));
+      if (!done && !current) text.setAlpha(MUTED_ALPHA);
+    });
+    this.drawGlass(585, this.selectedSteps.length / order.steps.length);
+  }
+
+  drawGlass(centerX, fillRatio) {
+    const top = 250;
+    const bottom = 330;
+    const topHalf = 30;
+    const bottomHalf = 22;
+    const glass = this.add.graphics();
+    if (fillRatio > 0) {
+      const liquidTop = bottom - (bottom - top) * fillRatio;
+      const liquidHalf = bottomHalf + (topHalf - bottomHalf) * fillRatio;
+      glass.fillStyle(NEON.player, 0.45).fillPoints([
+        { x: centerX - bottomHalf, y: bottom }, { x: centerX + bottomHalf, y: bottom },
+        { x: centerX + liquidHalf, y: liquidTop }, { x: centerX - liquidHalf, y: liquidTop },
+      ], true);
+    }
+    glass.lineStyle(2, 0xf2f3f8, 0.8).strokePoints([
+      { x: centerX - topHalf, y: top }, { x: centerX + topHalf, y: top },
+      { x: centerX + bottomHalf, y: bottom }, { x: centerX - bottomHalf, y: bottom },
+    ], true, true);
   }
 
   drawQueue() {
-    this.add.text(700, 104, '대기열', this.textStyle(20, '#2d2427', true));
+    this.add.text(700, 80, '대기열', this.playText(PLAY_FONT.body, PLAY_TEXT.light, true));
     this.getAvailableOrders().forEach((order, index) => {
       const selected = order.id === this.selectedOrderId;
       const y = 140 + index * 78;
-      const card = this.add.rectangle(810, y, 270, 66, selected ? 0xf5d8df : 0xfffbf6).setStrokeStyle(2, COLORS.ink);
-      this.add.text(680, y - 24, `${order.customerName} · ${order.name}`, this.textStyle(15, '#2d2427', selected));
-      this.add.text(680, y, `♥ ${order.satisfaction}/${order.maxSatisfaction} · 대기 ${order.waitSeconds}초`, this.textStyle(14, '#6b5a5e'));
+      this.roundedPanel(810, y, 270, 66, selected ? NEON.player : NEON.waiting, selected ? 3 : 2);
+      this.add.text(684, y - 24, order.name, this.playText(PLAY_FONT.body, PLAY_TEXT.light, selected));
+      const lowSatisfaction = order.satisfaction <= 1;
+      const status = this.add.text(684, y + 6, `${order.customerName} · ♥ ${order.satisfaction}/${order.maxSatisfaction} · 대기 ${order.waitSeconds}초`, this.playText(PLAY_FONT.small, lowSatisfaction ? PLAY_TEXT.bad : PLAY_TEXT.light));
+      if (!lowSatisfaction) status.setAlpha(MUTED_ALPHA);
       if (!this.isManufacturingLocked()) {
-        card.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.selectOrder(order.id));
+        this.add.rectangle(810, y, 270, 66, 0x000000, 0).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.selectOrder(order.id));
       }
     });
   }
@@ -181,15 +231,15 @@ class BubbleTeaScene extends Phaser.Scene {
   drawStation() {
     const order = this.getSelectedOrder();
     const feedback = this.feedback ?? '주문 순서대로 재료를 선택하세요.';
-    this.add.text(32, 425, '제조대', this.textStyle(23, '#2d2427', true));
-    this.add.text(32, 458, feedback, this.textStyle(16, feedback.includes('틀') ? '#b44747' : '#49764d'));
-    this.add.text(32, 486, `선택한 재료: ${this.selectedSteps.length ? this.selectedSteps.join(' → ') : '아직 없음'}`, this.textStyle(15, '#2d2427'));
+    this.add.text(32, 386, '제조대', this.playText(PLAY_FONT.body, PLAY_TEXT.light, true));
+    this.add.text(32, 416, feedback, this.playText(PLAY_FONT.body, feedback.includes('틀') ? PLAY_TEXT.bad : PLAY_TEXT.good));
+    this.add.text(32, 450, `선택한 재료: ${this.selectedSteps.length ? this.selectedSteps.join(' → ') : '아직 없음'}`, this.playText(PLAY_FONT.small)).setAlpha(MUTED_ALPHA);
     ACTIONS.forEach((action, index) => {
       const x = 70 + (index % 5) * 126;
       const y = 530 + Math.floor(index / 5) * 42;
-      this.button(x, y, 116, 34, action, () => this.chooseStep(action), this.finished || !order || this.isDrinkReady());
+      this.playButton(x, y, 116, 34, action, () => this.chooseStep(action), this.finished || !order || this.isDrinkReady(), false);
     });
-    this.button(755, 530, 160, 54, this.isDrinkReady() ? '손님에게 전달' : '제조 중', () => this.serveOrder(), !this.isDrinkReady() || this.finished, this.isDrinkReady() ? COLORS.good : 0x8c7f79);
+    this.playButton(755, 530, 160, 54, this.isDrinkReady() ? '손님에게 전달' : '제조 중', () => this.serveOrder(), !this.isDrinkReady() || this.finished, true);
   }
 
   chooseStep(action) {
@@ -287,6 +337,34 @@ class BubbleTeaScene extends Phaser.Scene {
       text.setInteractive({ useHandCursor: true }).on('pointerdown', handler);
     }
   }
+
+  roundedPanel(x, y, width, height, strokeColor, strokeWidth = 2) {
+    return this.add.graphics()
+      .fillStyle(NEON.panel).fillRoundedRect(x - width / 2, y - height / 2, width, height, 8)
+      .lineStyle(strokeWidth, strokeColor).strokeRoundedRect(x - width / 2, y - height / 2, width, height, 8);
+  }
+
+  playButton(x, y, width, height, label, handler, disabled, primary) {
+    const left = x - width / 2;
+    const top = y - height / 2;
+    const shape = this.add.graphics();
+    const filled = primary && !disabled;
+    if (filled) {
+      shape.fillStyle(NEON.player).fillRoundedRect(left, top, width, height, 8);
+    } else {
+      shape.fillStyle(NEON.background).fillRoundedRect(left, top, width, height, 8);
+      shape.lineStyle(2, NEON.player, disabled ? 0.3 : 1).strokeRoundedRect(left, top, width, height, 8);
+    }
+    const text = this.add.text(x, y, label, this.playText(PLAY_FONT.body, filled ? PLAY_TEXT.dark : PLAY_TEXT.light, true)).setOrigin(0.5);
+    text.setScale(Math.min(1, (width - 12) / text.width));
+    if (disabled) {
+      text.setAlpha(0.4);
+      return;
+    }
+    this.add.rectangle(x, y, width, height, 0x000000, 0).setInteractive({ useHandCursor: true }).on('pointerdown', handler);
+  }
+
+  playText(size, color = PLAY_TEXT.light, bold = false) { return { fontFamily: PLAY_FONT.family, fontSize: `${size}px`, color, fontStyle: bold ? 'bold' : 'normal' }; }
 
   textStyle(size, color, bold = false) { return { fontFamily: 'Arial', fontSize: `${size}px`, color, fontStyle: bold ? 'bold' : 'normal' }; }
 }
