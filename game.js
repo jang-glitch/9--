@@ -185,9 +185,9 @@ class BubbleTeaScene extends Phaser.Scene {
     this.add.text(32, 458, feedback, this.textStyle(16, feedback.includes('틀') ? '#b44747' : '#49764d'));
     this.add.text(32, 486, `선택한 재료: ${this.selectedSteps.length ? this.selectedSteps.join(' → ') : '아직 없음'}`, this.textStyle(15, '#2d2427'));
     ACTIONS.forEach((action, index) => {
-      const x = 70 + (index % 4) * 145;
-      const y = 530 + Math.floor(index / 4) * 42;
-      this.button(x, y, 130, 34, action, () => this.chooseStep(action), this.finished || !order || this.isDrinkReady());
+      const x = 70 + (index % 5) * 126;
+      const y = 530 + Math.floor(index / 5) * 42;
+      this.button(x, y, 116, 34, action, () => this.chooseStep(action), this.finished || !order || this.isDrinkReady());
     });
     this.button(755, 530, 160, 54, this.isDrinkReady() ? '손님에게 전달' : '제조 중', () => this.serveOrder(), !this.isDrinkReady() || this.finished, this.isDrinkReady() ? COLORS.good : 0x8c7f79);
   }
