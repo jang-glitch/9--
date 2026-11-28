@@ -2,6 +2,7 @@ import { GAME_CONFIG } from './config.js';
 import { ACTIONS, RECIPES } from './game-data.js';
 import { buyUpgrade, getMaxSatisfaction, getWageBonus, loadProgress, resetProgress, saveProgress } from './progress.js';
 import { STAGE_DATA } from './stageData.js';
+import { playClick, playMistake, playSuccess } from './sfx.js';
 
 const COLORS = { ink: 0x2d2427, background: 0xf7f1eb, counter: 0xd8b99a, card: 0xffffff, accent: 0x8b3a52, good: 0x49764d, bad: 0xb44747 };
 const NEON = { background: 0x1e2233, panel: 0x2a2f45, player: 0x4fd8ff, waiting: 0xb57cff, good: 0x7cff6b, bad: 0xff5a36 };
@@ -245,7 +246,9 @@ class BubbleTeaScene extends Phaser.Scene {
   chooseStep(action) {
     const order = this.getSelectedOrder();
     if (this.finished || !order || this.isDrinkReady()) return;
+    playClick();
     if (action !== order.steps[this.selectedSteps.length]) {
+      playMistake();
       this.selectedSteps = [];
       order.satisfaction -= 1;
       this.feedback = '순서가 틀렸습니다. 현재 음료를 처음부터 다시 만드세요. (만족도 -1)';
@@ -268,6 +271,7 @@ class BubbleTeaScene extends Phaser.Scene {
   serveOrder() {
     const order = this.getSelectedOrder();
     if (!order || !this.isDrinkReady() || this.finished) return;
+    playSuccess();
     order.served = true;
     this.sales += GAME_CONFIG.rewards.orderPrice;
     this.progress.coins += GAME_CONFIG.rewards.orderPrice + getWageBonus(this.progress);

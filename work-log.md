@@ -66,3 +66,5 @@
 2026-11-29 01:55 / 플레이 화면을 네온 디자인으로 다듬기 / game.js, design.md, prompt.txt, work-log.md / 결과 화면이 쓰는 button()·textStyle()·COLORS는 그대로 두고 플레이 화면 전용 함수를 따로 만들었으며, 줄 중심 간격이 42px라 높이 48px 버튼은 겹치므로 재료 버튼을 지금 크기 116×34px로 유지하고 design.md도 맞췄다.
 2026-11-29 02:00 / 창 가장자리 여백을 남색으로 변경 / style.css, prompt.txt, work-log.md / 캔버스 밖 여백은 :root 배경색이 보이는 곳이라 그 한 줄만 design.md 배경색 #1E2233으로 바꿨다.
 2026-11-29 02:05 / 창 가장자리 여백 확인 / prompt.txt, work-log.md / 사용자가 여백이 남색으로 보이는 것을 확인해 추가 수정 없이 마무리했다.
+2026-11-29 02:10 / Web Audio 효과음 3종 추가 / sfx.js(새 파일), game.js, onestore.js, prompt.txt, work-log.md / 효과음은 sfx.js에 모으고 game.js에는 재료 선택·틀림·전달 지점에 호출 한 줄씩만 넣었으며, Phaser 사운드와 별개인 AudioContext라 원스토어 pause·resume에서 따로 멈추고 다시 켜도록 연결했다.
+2026-11-29 02:15 / 효과음 동작 확인 / prompt.txt, work-log.md / 사용자가 세 효과음과 볼륨을 확인해 추가 수정 없이 마무리했다.
