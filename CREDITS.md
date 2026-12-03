@@ -15,6 +15,8 @@
 | `game.js` `playButton()`, `roundedPanel()` | 플레이 화면의 재료 버튼, 전달 버튼, 둥근 패널 | Phaser 3 그래픽(둥근 사각형) | Claude Code와 함께 작성한 코드 | 직접 제작 |
 | `game.js` `drawResult()`, `button()` | 결과 화면(성공·실패 안내, 바 업그레이드 버튼) | Phaser 3 도형·텍스트 | Claude Code와 함께 작성한 코드 | 직접 제작 |
 | `style.css` `:root` | 게임 화면 바깥 여백의 남색 배경 | CSS 배경색 | Claude Code와 함께 작성한 코드 | 직접 제작 |
+| `store/make-images.html` `drawIcon()` | 원스토어 대표 아이콘 512×512 | 게임 속 잔 모양에 빨대·과일 장식을 더해 Canvas 도형으로 그리고 PNG로 저장 | Claude Code와 함께 작성한 코드 | 직접 제작 |
+| `store/make-images.html` `drawGraphic()` | 원스토어 그래픽 이미지 1024×578 | 게임 속 간판 글자·손님·잔 모양을 Canvas 도형과 텍스트로 그리고 PNG로 저장 | Claude Code와 함께 작성한 코드 | 직접 제작 |
 
 ## 소리
 

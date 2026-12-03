@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>말해바(Bar) 원스토어 이미지 만들기</title>
+    <style>
+      body { margin: 0; padding: 32px; background: #2a2f45; color: #4fd8ff; font: 18px Pretendard, "Malgun Gothic", sans-serif; }
+      section { margin-bottom: 40px; }
+      h1 { font-size: 32px; margin: 0 0 24px; }
+      h2 { font-size: 18px; margin: 0 0 12px; }
+      canvas { display: block; max-width: 100%; margin-bottom: 12px; }
+      button { height: 54px; padding: 0 24px; border: 0; border-radius: 8px; background: #4fd8ff; color: #1e2233; font: inherit; font-weight: bold; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <h1>원스토어 등록용 이미지</h1>
+    <section>
+      <h2>대표 아이콘 512×512</h2>
+      <canvas id="icon" width="512" height="512"></canvas>
+      <button data-canvas="icon" data-file="icon-512x512.png">아이콘 PNG 내려받기</button>
+    </section>
+    <section>
+      <h2>그래픽 이미지 1024×578</h2>
+      <canvas id="graphic" width="1024" height="578"></canvas>
+      <button data-canvas="graphic" data-file="graphic-1024x578.png">그래픽 이미지 PNG 내려받기</button>
+    </section>
+
+    <script>
+      // design.md의 색. panel은 배경을 한 단계 밝게 한 색이다.
+      const COLOR = { background: '#1e2233', panel: '#2a2f45', player: '#4fd8ff', waiting: '#b57cff' };
+      const FONT = 'Pretendard, "Malgun Gothic", sans-serif';
+
+      // 게임의 drawGlass()와 같은 비율의 잔에 빨대와 과일 장식을 더한다. (x, y)는 잔 바닥의 가운데다.
+      function drawGlass(ctx, x, y, scale) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.strokeStyle = COLOR.player;
+        ctx.fillStyle = COLOR.player;
+        ctx.lineWidth = 4;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        // 빨대
+        ctx.beginPath();
+        ctx.moveTo(-2, -10);
+        ctx.lineTo(-18, -106);
+        ctx.stroke();
+
+        // 음료
+        ctx.globalAlpha = 0.45;
+        ctx.beginPath();
+        ctx.moveTo(-22, 0);
+        ctx.lineTo(22, 0);
+        ctx.lineTo(28, -60);
+        ctx.lineTo(-28, -60);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // 잔
+        ctx.beginPath();
+        ctx.moveTo(-30, -80);
+        ctx.lineTo(30, -80);
+        ctx.lineTo(22, 0);
+        ctx.lineTo(-22, 0);
+        ctx.closePath();
+        ctx.stroke();
+
+        // 과일 조각
+        ctx.translate(28, -82);
+        ctx.fillStyle = COLOR.background;
+        ctx.beginPath();
+        ctx.arc(0, 0, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.lineWidth = 2.5;
+        for (let i = 0; i < 6; i += 1) {
+          const angle = (Math.PI / 3) * i + Math.PI / 6;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(angle) * 17, Math.sin(angle) * 17);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 게임의 drawCustomer()와 같은 손님. (x, y)는 머리의 가운데다.
+      function drawCustomer(ctx, x, y, scale) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = COLOR.waiting;
+        ctx.beginPath();
+        ctx.arc(0, 0, 32, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.roundRect(-40, 38, 80, 48, 18);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = COLOR.background;
+        [-12, 12].forEach((eyeX) => {
+          ctx.beginPath();
+          ctx.arc(eyeX, -4, 4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      function drawIcon(ctx) {
+        ctx.fillStyle = COLOR.background;
+        ctx.fillRect(0, 0, 512, 512);
+        drawGlass(ctx, 248, 432, 3.4);
+      }
+
+      function drawGraphic(ctx) {
+        ctx.fillStyle = COLOR.background;
+        ctx.fillRect(0, 0, 1024, 578);
+        drawCustomer(ctx, 668, 230, 2.8);
+
+        // 바 카운터
+        ctx.fillStyle = COLOR.panel;
+        ctx.fillRect(0, 430, 1024, 148);
+        ctx.fillStyle = COLOR.player;
+        ctx.globalAlpha = 0.35;
+        ctx.fillRect(0, 429, 1024, 3);
+        ctx.globalAlpha = 1;
+
+        drawGlass(ctx, 880, 425, 2.1);
+
+        // 네온 간판 글자: 빛 번짐은 간판에만 쓴다.
+        ctx.textBaseline = 'middle';
+        ctx.font = `bold 84px ${FONT}`;
+        ctx.shadowColor = COLOR.player;
+        ctx.shadowBlur = 32;
+        ctx.fillText('말해바(Bar)', 64, 190);
+        ctx.shadowBlur = 0;
+
+        ctx.font = `30px ${FONT}`;
+        ctx.fillText('주문대로 재료를 골라', 68, 290);
+        ctx.fillText('칵테일을 만드는 바 게임', 68, 336);
+      }
+
+      drawIcon(document.getElementById('icon').getContext('2d'));
+      drawGraphic(document.getElementById('graphic').getContext('2d'));
+
+      document.querySelectorAll('button').forEach((button) => {
+        button.addEventListener('click', () => {
+          document.getElementById(button.dataset.canvas).toBlob((blob) => {
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = button.dataset.file;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+          }, 'image/png');
+        });
+      });
+    </script>
+  </body>
+</html>
