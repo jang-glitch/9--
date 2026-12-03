@@ -74,3 +74,4 @@
 2026-11-29 02:35 / CREDITS.md 확인 / prompt.txt, work-log.md / 사용자가 모든 칸이 채워진 것을 확인해 추가 수정 없이 마무리했다.
 2026-12-03 17:29 / 원스토어 판매정보 문구 작성 / store/store-text.md(새 파일), prompt.txt, work-log.md / 명세와 실제 코드에서 함께 확인되는 기능만 적고, 게임을 늘리면 달라질 레벨 수·칵테일 수·직급 이름은 뺐다.
 2026-12-03 17:30 / 키워드 '캐주얼게임'을 '바텐더'로 변경 / store/store-text.md, prompt.txt, work-log.md / 사용자 지시대로 키워드 한 줄만 바꾸고 글자 수도 3자로 맞췄다.
+2026-12-03 17:32 / 탭 제목에서 '프로토타입' 삭제 / index.html, prompt.txt, work-log.md / 사용자 지시대로 title 한 줄만 바꿔 상품제목과 같은 이름으로 맞췄다.
