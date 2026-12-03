@@ -72,3 +72,5 @@
 2026-11-29 02:25 / CREDITS.md 출처·라이선스 칸 채우기 / CREDITS.md, prompt.txt, work-log.md / 별도 제작자 칸이 없어 직접 만든 항목의 출처 칸에 제작자 문구를 넣었고, 지정받지 않은 Pretendard 출처 칸과 '확인할 것' 절은 지시대로 그대로 두었다.
 2026-11-29 02:30 / CREDITS.md Pretendard 출처 채우기와 '확인할 것' 삭제 / CREDITS.md, prompt.txt, work-log.md / 모든 칸이 채워져 맞지 않게 된 '확인할 것' 절만 지우고 표는 Pretendard 출처 칸 하나만 바꿨다.
 2026-11-29 02:35 / CREDITS.md 확인 / prompt.txt, work-log.md / 사용자가 모든 칸이 채워진 것을 확인해 추가 수정 없이 마무리했다.
+2026-12-03 17:29 / 원스토어 판매정보 문구 작성 / store/store-text.md(새 파일), prompt.txt, work-log.md / 명세와 실제 코드에서 함께 확인되는 기능만 적고, 게임을 늘리면 달라질 레벨 수·칵테일 수·직급 이름은 뺐다.
+2026-12-03 17:30 / 키워드 '캐주얼게임'을 '바텐더'로 변경 / store/store-text.md, prompt.txt, work-log.md / 사용자 지시대로 키워드 한 줄만 바꾸고 글자 수도 3자로 맞췄다.
