@@ -2,6 +2,7 @@ import { GAME_CONFIG } from './config.js';
 import { ACTIONS, RECIPES } from './game-data.js';
 import { buyUpgrade, getMaxSatisfaction, getWageBonus, loadProgress, resetProgress, saveProgress } from './progress.js';
 import { STAGE_DATA } from './stageData.js';
+import { getLevel, LAST_LEVEL_ID } from './levelFormula.js';
 import { playClick, playMistake, playSuccess } from './sfx.js';
 
 const COLORS = { ink: 0x2d2427, background: 0xf7f1eb, counter: 0xd8b99a, card: 0xffffff, accent: 0x8b3a52, good: 0x49764d, bad: 0xb44747 };
@@ -12,8 +13,8 @@ const MUTED_ALPHA = 0.65;
 
 function getQueryStageIndex() {
   const id = Number(new URLSearchParams(window.location.search).get(GAME_CONFIG.startup.stageQueryParameter));
-  const index = STAGE_DATA.findIndex((stage) => stage.id === id);
-  return index === GAME_CONFIG.startup.invalidStageIndex ? null : index;
+  const index = id - 1;
+  return Number.isInteger(id) && getLevel(index) ? index : null;
 }
 
 class BubbleTeaScene extends Phaser.Scene {
@@ -43,7 +44,7 @@ class BubbleTeaScene extends Phaser.Scene {
   startLevel(levelIndex) {
     if (this.clock) this.clock.remove(false);
     this.levelIndex = levelIndex;
-    this.level = STAGE_DATA[levelIndex];
+    this.level = getLevel(levelIndex);
     this.remainingTime = this.level.timeLimitSeconds;
     this.sales = GAME_CONFIG.player.initialSales;
     this.selectedSteps = [];
@@ -314,7 +315,8 @@ class BubbleTeaScene extends Phaser.Scene {
       const label = purchased ? `${upgrade.name} · 구매 완료` : `${upgrade.name} · ${upgrade.cost}코인`;
       this.button(480, 282 + index * 44, 280, 34, label, () => this.purchaseUpgrade(upgrade.id), purchased || this.progress.coins < upgrade.cost, purchased ? COLORS.good : COLORS.accent);
     });
-    const isLast = this.levelIndex === STAGE_DATA.length - 1;
+    // 일반 진행의 마지막 레벨은 작업 21 전까지 레벨 3이다. ?stage로 들어간 레벨 15는 다음 레벨이 없으므로 마지막으로 본다.
+    const isLast = this.levelIndex === STAGE_DATA.length - 1 || this.level.id === LAST_LEVEL_ID;
     const nextLabel = success && !isLast ? '다음 레벨' : success ? '새 게임' : '다시 도전';
     this.button(480, 445, 220, 50, nextLabel, () => this.continueFromResult(success, isLast), false, COLORS.accent);
   }

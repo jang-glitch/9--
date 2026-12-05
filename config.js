@@ -14,7 +14,6 @@ export const GAME_CONFIG = {
   },
   startup: {
     stageQueryParameter: 'stage',
-    invalidStageIndex: -1,
   },
   customer: {
     initialSatisfaction: 3,
