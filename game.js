@@ -15,6 +15,12 @@ const PLAY_TEXT = { light: '#f2f3f8', dark: '#1e2233', player: '#4fd8ff', good: 
 const PLAY_FONT = { family: 'Pretendard, "Malgun Gothic", sans-serif', big: 32, body: 18, small: 13 };
 const MUTED_ALPHA = 0.65;
 const LAST_LEVEL_INDEX = LAST_LEVEL_ID - 1;
+const ENDING_TEXT = {
+  title: '축하합니다! 바 오너가 되었습니다',
+  // 뜻이 끊기지 않게 정한 자리에서 줄을 바꾼다.
+  message: '이제 말해바는 누구든, 언제든\n위로받으러 올 수 있는 모두의 힐링 공간입니다.',
+  nextGoal: '다음 목표: 말해바 2호점 오픈!',
+};
 const SMALL_SIGN_FONT_SIZE = 24;
 // HUD(아래 끝 70)와 손님 패널·주문 카드(위 끝 166) 사이, 대기열 카드(왼쪽 끝 675) 왼쪽
 const MENU_BOARD_AREA = { left: 172, top: 76, width: 492, height: 86 };
@@ -28,6 +34,10 @@ function getOrderTitle(order) {
   return order.usualOrder ? USUAL_ORDER_TITLE : order.name;
 }
 
+function isEndingQuery() {
+  return new URLSearchParams(window.location.search).get(GAME_CONFIG.startup.endingQueryParameter) === '1';
+}
+
 function getQueryStageIndex() {
   const id = Number(new URLSearchParams(window.location.search).get(GAME_CONFIG.startup.stageQueryParameter));
   const index = id - 1;
@@ -38,6 +48,11 @@ class BubbleTeaScene extends Phaser.Scene {
   create() {
     this.progress = loadProgress();
     this.queryStageIndex = getQueryStageIndex();
+    if (isEndingQuery()) {
+      // 저장을 바꾸지 않고 엔딩만 보여 준다. "처음부터"를 누를 때만 지금처럼 초기화한다.
+      this.showGameComplete();
+      return;
+    }
     if (this.progress.gameCompleted && this.progress.currentStageIndex < LAST_LEVEL_INDEX) {
       // 레벨 3이 마지막이던 MVP 때 완료한 저장은 레벨 4부터 이어서 한다.
       this.progress.gameCompleted = false;
@@ -60,7 +75,7 @@ class BubbleTeaScene extends Phaser.Scene {
     this.orders = [];
     this.selectedOrderId = null;
     this.finished = true;
-    this.result = { success: true, message: `${LAST_LEVEL_ID}개 레벨을 모두 완료했습니다.` };
+    this.result = { success: true, message: ENDING_TEXT.title };
     this.render();
   }
 
@@ -353,6 +368,10 @@ class BubbleTeaScene extends Phaser.Scene {
 
   drawResult() {
     const { success, message } = this.result;
+    if (success && this.levelIndex === LAST_LEVEL_INDEX) {
+      this.drawEnding();
+      return;
+    }
     this.add.rectangle(480, 300, 960, 600, COLORS.ink, 0.78);
     const promotionRankName = success ? getPromotionRankName(this.level.id) : null;
     if (promotionRankName) {
@@ -374,6 +393,16 @@ class BubbleTeaScene extends Phaser.Scene {
 
   purchaseUpgrade(id) {
     if (buyUpgrade(this.progress, id)) this.render();
+  }
+
+  // spec.md '엔딩': 레벨 15를 성공하면 바 오너가 되는 한 화면. "처음부터"는 저장을 초기화하고 레벨 1부터 시작한다.
+  drawEnding() {
+    // 뒤 게임 화면의 글자가 비치지 않도록 거의 불투명하게 가린다.
+    this.add.rectangle(480, 300, 960, 600, NEON.background, 0.98);
+    this.add.text(480, 200, ENDING_TEXT.title, this.playText(PLAY_FONT.big, PLAY_TEXT.player, true)).setOrigin(0.5);
+    this.add.text(480, 275, ENDING_TEXT.message, { ...this.playText(PLAY_FONT.body), align: 'center' }).setOrigin(0.5);
+    this.add.text(480, 345, ENDING_TEXT.nextGoal, this.playText(PLAY_FONT.body, PLAY_TEXT.good, true)).setOrigin(0.5);
+    this.playButton(480, 430, 200, 54, '처음부터', () => this.continueFromResult(true, true), false, true);
   }
 
   continueFromResult(success, isLast) {

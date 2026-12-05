@@ -14,6 +14,8 @@ export const GAME_CONFIG = {
   },
   startup: {
     stageQueryParameter: 'stage',
+    // 디버그·시연용: ?ending=1이면 레벨 없이 바로 엔딩 화면을 보여 준다(저장은 바꾸지 않음).
+    endingQueryParameter: 'ending',
   },
   customer: {
     initialSatisfaction: 3,
