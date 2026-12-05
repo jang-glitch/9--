@@ -7,6 +7,8 @@ import { getRegularVisit } from './regulars.js';
 import { drawIngredientCounter, playPressEffect, PRESS_EFFECT_MS } from './ingredientCounter.js';
 import { drawGlass } from './glass.js';
 import { getMoodOrderRecipeKey, MOOD_LINES } from './moodOrders.js';
+import { pickMistakeLine, pickOrderLine, pickSuccessLine, USUAL_ORDER_LINE } from './customerLines.js';
+import { drawSpeechBubble } from './speechBubble.js';
 import { playClick, playMistake, playSuccess } from './sfx.js';
 
 const NEON = { background: 0x1e2233, panel: 0x2a2f45, player: 0x4fd8ff, waiting: 0xb57cff, good: 0x7cff6b, bad: 0xff5a36 };
@@ -30,13 +32,22 @@ const SMALL_SIGN_FONT_SIZE = 24;
 // HUD(아래 끝 70)와 손님 패널·주문 카드(위 끝 166) 사이, 대기열 카드(왼쪽 끝 675) 왼쪽
 const MENU_BOARD_AREA = { left: 172, top: 76, width: 492, height: 86 };
 const USUAL_ORDER_TITLE = '"늘 마시던 걸로"';
-// 기분 주문 대사: 주문서에서는 잔 그림 왼쪽 폭에 맞춰 줄을 바꾸고, 대기열 카드에서는 카드 폭에 맞춰 자른다.
-const MOOD_LINE_WRAP_WIDTH = 205;
+const MOOD_ORDER_TITLE = '기분 주문';
+// 기분 주문 대사: 손님 말풍선에 보여 주고, 대기열 카드에서는 카드 폭에 맞춰 자른다.
 const QUEUE_TITLE_MAX_WIDTH = 250;
+// 손님 패널(x 51~297, y 168~368) 안 배치: 맨 위 반응 말풍선, 왼쪽 손님 그림·이름·하트, 오른쪽 주문 말풍선.
+const CUSTOMER_LAYOUT = {
+  reactionArea: { left: 59, top: 174, width: 230 },
+  orderBubbleArea: { left: 148, top: 228, width: 141 },
+  figureX: 97, headY: 254, headRadius: 22, nameY: 328, heartsY: 351, nameMaxWidth: 88,
+};
+const REACTION_SHOW_MS = 2000;
 
-// "늘 마시던 걸로" 주문은 메뉴 이름을 보여 주지 않는다.
+// "늘 마시던 걸로"와 기분 주문은 메뉴 이름을 보여 주지 않는다.
 function getOrderTitle(order) {
-  return order.usualOrder ? USUAL_ORDER_TITLE : order.name;
+  if (order.usualOrder) return USUAL_ORDER_TITLE;
+  if (order.moodLine) return MOOD_ORDER_TITLE;
+  return order.name;
 }
 
 function isEndingQuery() {
@@ -96,17 +107,24 @@ class BubbleTeaScene extends Phaser.Scene {
     this.feedback = '주문 순서대로 재료를 선택하세요.';
     this.finished = false;
     this.result = null;
+    this.clearReaction();
     this.orders = this.level.recipeKeys.map((recipeKey, index) => {
       const visit = getRegularVisit(this.level.id, index);
       const regular = visit?.regular;
       const moodRecipeKey = regular ? null : getMoodOrderRecipeKey(this.level.id, index);
+      const orderRecipeKey = getOrderRecipeKey(this.level.id, index, recipeKey);
+      const usualOrder = visit?.usualOrder ?? false;
+      const moodLine = moodRecipeKey ? MOOD_LINES[moodRecipeKey] : null;
       return {
         id: index,
-        ...RECIPES[getOrderRecipeKey(this.level.id, index, recipeKey)],
+        ...RECIPES[orderRecipeKey],
         customerName: regular ? `${regular.job} ${regular.name}` : `손님 ${index + 1}`,
+        regularName: regular?.name ?? null,
         clothesColor: regular?.clothesColor ?? null,
-        usualOrder: visit?.usualOrder ?? false,
-        moodLine: moodRecipeKey ? MOOD_LINES[moodRecipeKey] : null,
+        usualOrder,
+        moodLine,
+        // 말풍선 대사는 주문을 만들 때 한 번 골라 둔다(다시 그려도 바뀌지 않게).
+        orderLine: usualOrder ? USUAL_ORDER_LINE : moodLine ?? pickOrderLine(orderRecipeKey),
         appearAtSeconds: this.level.customerAppearAtSeconds[index],
         appeared: false,
         served: false,
@@ -232,18 +250,50 @@ class BubbleTeaScene extends Phaser.Scene {
 
   drawCustomer() {
     const order = this.getSelectedOrder();
+    const L = CUSTOMER_LAYOUT;
     this.roundedPanel(174, 268, 246, 200, NEON.waiting);
+    this.drawReaction();
     if (!order) {
-      this.add.text(174, 268, '다음 손님을\n기다리는 중입니다.', this.playText(PLAY_FONT.body, PLAY_TEXT.light, true)).setOrigin(0.5).setAlign('center').setAlpha(MUTED_ALPHA);
+      this.add.text(174, 284, '다음 손님을\n기다리는 중입니다.', this.playText(PLAY_FONT.body, PLAY_TEXT.light, true)).setOrigin(0.5).setAlign('center').setAlpha(MUTED_ALPHA);
       return;
     }
-    this.add.circle(174, 212, 32, NEON.waiting);
-    this.add.circle(162, 208, 4, NEON.background);
-    this.add.circle(186, 208, 4, NEON.background);
-    this.add.graphics().fillStyle(order.clothesColor ?? NEON.waiting, order.clothesColor ? 0.9 : 0.55).fillRoundedRect(134, 250, 80, 48, 18);
-    this.add.text(174, 320, order.customerName, this.playText(PLAY_FONT.body, PLAY_TEXT.light, true)).setOrigin(0.5);
-    const hearts = `만족도 ${'♥'.repeat(order.satisfaction)}${'♡'.repeat(order.maxSatisfaction - order.satisfaction)}`;
-    this.add.text(174, 348, hearts, this.playText(PLAY_FONT.body, order.satisfaction <= 1 ? PLAY_TEXT.bad : PLAY_TEXT.light)).setOrigin(0.5);
+    // 왼쪽 칸: 손님 그림·이름·하트 (손님 그림은 작업 29-7에서 사람처럼 다시 그린다)
+    this.add.circle(L.figureX, L.headY, L.headRadius, NEON.waiting);
+    this.add.circle(L.figureX - 8, L.headY - 3, 3, NEON.background);
+    this.add.circle(L.figureX + 8, L.headY - 3, 3, NEON.background);
+    this.add.graphics().fillStyle(order.clothesColor ?? NEON.waiting, order.clothesColor ? 0.9 : 0.55)
+      .fillRoundedRect(L.figureX - 27, L.headY + L.headRadius + 4, 54, 34, 12);
+    const name = this.add.text(L.figureX, L.nameY, order.customerName, this.playText(PLAY_FONT.small, PLAY_TEXT.light, true)).setOrigin(0.5);
+    name.setScale(Math.min(1, L.nameMaxWidth / name.width));
+    const hearts = `${'♥'.repeat(order.satisfaction)}${'♡'.repeat(order.maxSatisfaction - order.satisfaction)}`;
+    this.add.text(L.figureX, L.heartsY, hearts, this.playText(PLAY_FONT.body, order.satisfaction <= 1 ? PLAY_TEXT.bad : PLAY_TEXT.light)).setOrigin(0.5);
+    // 오른쪽 칸: 지금 손님의 주문 말풍선(손님이 지금 손님인 동안 계속 보인다)
+    drawSpeechBubble(this, { area: L.orderBubbleArea, text: order.orderLine, textStyle: this.playText(PLAY_FONT.small), borderColor: NEON.waiting, tail: 'left' });
+  }
+
+  // 반응 말풍선: 패널 맨 위 칸에 2초 동안. 게임을 멈추지 않고, 그동안에도 다음 음료를 바로 만들 수 있다.
+  drawReaction() {
+    if (!this.reaction) return;
+    const { speaker, line, success } = this.reaction;
+    drawSpeechBubble(this, {
+      area: CUSTOMER_LAYOUT.reactionArea, text: `${speaker}: ${line}`, textStyle: this.playText(PLAY_FONT.small),
+      borderColor: success ? NEON.good : NEON.bad, tail: 'none',
+    });
+  }
+
+  showReaction(speaker, line, success) {
+    this.reactionTimer?.remove(false);
+    this.reaction = { speaker, line, success };
+    this.reactionTimer = this.time.delayedCall(REACTION_SHOW_MS, () => {
+      this.reaction = null;
+      if (!this.finished) this.render();
+    });
+  }
+
+  clearReaction() {
+    this.reactionTimer?.remove(false);
+    this.reactionTimer = null;
+    this.reaction = null;
   }
 
   drawOrderCard() {
@@ -255,11 +305,7 @@ class BubbleTeaScene extends Phaser.Scene {
     }
     this.add.text(336, 176, '현재 주문', this.playText(PLAY_FONT.small)).setAlpha(MUTED_ALPHA);
     this.add.text(628, 176, `판매가 ${GAME_CONFIG.rewards.orderPrice}코인`, this.playText(PLAY_FONT.small, PLAY_TEXT.good)).setOrigin(1, 0);
-    if (order.moodLine) {
-      this.add.text(336, 194, `"${order.moodLine}"`, { ...this.playText(PLAY_FONT.body, PLAY_TEXT.light, true), wordWrap: { width: MOOD_LINE_WRAP_WIDTH } });
-    } else {
-      this.add.text(336, 194, getOrderTitle(order), this.playText(PLAY_FONT.body, PLAY_TEXT.light, true));
-    }
+    this.add.text(336, 194, getOrderTitle(order), this.playText(PLAY_FONT.body, PLAY_TEXT.light, true));
     // "늘 마시던 걸로"와 기분 주문은 제조 순서를 보여 주지 않는다.
     if (!order.usualOrder && !order.moodLine) order.steps.forEach((step, index) => {
       const done = index < this.selectedSteps.length;
@@ -320,6 +366,7 @@ class BubbleTeaScene extends Phaser.Scene {
       playMistake();
       this.selectedSteps = [];
       order.satisfaction -= 1;
+      this.showReaction(order.customerName, pickMistakeLine(), false);
       const timePenalty = getMistakeTimePenaltySeconds(this.level.id);
       this.remainingTime = Math.max(0, this.remainingTime - timePenalty);
       this.feedback = timePenalty
@@ -350,6 +397,7 @@ class BubbleTeaScene extends Phaser.Scene {
     if (!order || !this.isDrinkReady() || this.finished) return;
     playSuccess();
     order.served = true;
+    this.showReaction(order.customerName, pickSuccessLine(order), true);
     this.sales += GAME_CONFIG.rewards.orderPrice;
     this.progress.coins += GAME_CONFIG.rewards.orderPrice + getWageBonus(this.progress);
     this.progress.experience += GAME_CONFIG.rewards.experiencePerOrder;
