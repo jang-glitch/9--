@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>손님 모습 시안 (작업 29-7)</title>
+<style>
+  body { margin: 0; padding: 24px; background: #141726; color: #f2f3f8; font-family: Pretendard, "Malgun Gothic", sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  h3 { font-size: 14px; margin: 14px 0 4px; opacity: 0.9; }
+  p { margin: 4px 0; font-size: 14px; opacity: 0.8; }
+  section { margin: 28px 0 40px; }
+  .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+  .cell { text-align: center; font-size: 12px; opacity: 0.9; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<h1>손님 모습 시안 (작업 29-7)</h1>
+<p>손님 패널을 실제 크기(게임 좌표 1px = 화면 1px)로 옮겼습니다. 반응 말풍선·주문 말풍선·이름·하트 위치는 지금 게임과 같습니다. 게임 코드는 바뀌지 않았습니다.</p>
+<p>모든 그림은 다각형(점 목록)·원·타원·호·선만 써서 Phaser Graphics(fillPoints·fillCircle·fillEllipse·arc)로 그대로 옮길 수 있습니다.</p>
+
+<section id="C">
+  <h2>수정안 · 달걀형 얼굴 + 귀 + 짧은 목 + 비스듬한 어깨</h2>
+  <p>얼굴은 가로 50px·세로 58px 달걀형(아래가 좁음)으로, 안 A(지름 60px)에 가까운 크기를 유지했습니다. 양옆에 귀, 턱 아래 짧은 목, 목에서 비스듬히 내려오는 어깨선을 그렸습니다.</p>
+  <p>머리카락은 얼굴 윤곽을 따라 둥글게 감싸고 옆머리가 귀 근처까지 내려옵니다. 앞머리는 눈썹보다 위에서 끝나 눈썹이 피부 위에 보입니다. 선 굵기 3px.</p>
+</section>
+
+<script>
+const NEON = { background: '#1e2233', panel: '#2a2f45', waiting: '#b57cff', good: '#7cff6b', bad: '#ff5a36', light: '#f2f3f8' };
+const FONT = 'Pretendard, "Malgun Gothic", sans-serif';
+const INK = '#3a2630';
+const SKIN = [
+  { base: '#f6d2b4', shade: '#e3b493' },
+  { base: '#e0ac85', shade: '#c98f68' },
+  { base: '#a8724f', shade: '#8d5c3e' },
+];
+const HAIR = { black: '#2a2230', brown: '#6b4230', light: '#c9a26b', gray: '#9a9eab' };
+
+// 일반 손님 6가지. 손님 번호 순서로 돌아가며 나온다.
+const LOOKS = [
+  { name: '손님 1', hair: 'short', hairColor: HAIR.black, skin: SKIN[0], clothes: '#d9825b' },
+  { name: '손님 2', hair: 'bob', hairColor: HAIR.brown, skin: SKIN[1], clothes: '#5f8f7a' },
+  { name: '손님 3', hair: 'long', hairColor: HAIR.light, skin: SKIN[0], clothes: '#c76b8a' },
+  { name: '손님 4', hair: 'bun', hairColor: HAIR.black, skin: SKIN[2], clothes: '#d1b36a' },
+  { name: '손님 5', hair: 'buzz', hairColor: HAIR.gray, skin: SKIN[1], clothes: '#6c8fb3' },
+  { name: '손님 6', hair: 'wavy', hairColor: HAIR.brown, skin: SKIN[2], clothes: '#a89f91' },
+];
+const MINSU = { name: '회사원 민수', hair: 'sidepart', hairColor: HAIR.black, skin: SKIN[0], clothes: '#2f3a5c', outfit: 'suit', accent: '#4fd8ff', glasses: true };
+// 지은 후드티: 차분한 연두(UI 네온 연두와 구분)
+const JIEUN = { name: '대학생 지은', hair: 'ponytail', hairColor: HAIR.brown, skin: SKIN[1], clothes: '#9cbf86', hoodRim: '#7a9e68', outfit: 'hoodie', accent: '#f2f3f8' };
+
+// 얼굴 크기와 자리 (반응 말풍선 아래 ~ 이름 위, y 226~318 안)
+const FACE = { x: 97, y: 257, rx: 25, ry: 29, lineWidth: 3 };
+const L = { figureX: 97, nameY: 328, heartsY: 351, reactionArea: { left: 59, top: 174, width: 230 }, orderBubbleArea: { left: 148, top: 228, width: 141 } };
+
+// 달걀형 윤곽 위의 점. t는 각도(0 = 오른쪽, π/2 = 아래). 아래쪽일수록 폭이 좁다. pad만큼 밖(+)·안(−)으로 민다.
+function egg(t, pad = 0) {
+  const narrow = 1 - 0.17 * Math.max(0, Math.sin(t));
+  return { x: FACE.x + (FACE.rx + pad) * Math.cos(t) * narrow, y: FACE.y + (FACE.ry + pad) * Math.sin(t) };
+}
+function eggArc(from, to, pad, steps = 24) {
+  return Array.from({ length: steps + 1 }, (_, i) => egg(from + ((to - from) * i) / steps, pad));
+}
+// 얼굴 높이 비율 fy(−1 위 ~ 1 아래)에 해당하는 오른쪽 각도
+const sideAngle = (fy) => Math.asin(Math.max(-1, Math.min(1, fy)));
+const rel = (fx, fy) => ({ x: FACE.x + fx * FACE.rx, y: FACE.y + fy * FACE.ry });
+
+function poly(ctx, points, color) { ctx.fillStyle = color; ctx.beginPath(); points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath(); ctx.fill(); }
+function circle(ctx, x, y, r, color, alpha = 1) { ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+function ellipse(ctx, x, y, w, h, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(x, y, w / 2, h / 2, 0, 0, Math.PI * 2); ctx.fill(); }
+function line(ctx, x1, y1, x2, y2) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+/*
+ * 머리 모양: 얼굴 윤곽 바깥(pad)을 따라 머리 위를 덮고, 옆머리는 sideDrop 높이까지 내려온다.
+ * fringe는 이마 쪽 안쪽 경계(왼쪽→오른쪽, 얼굴 비율 좌표). 모두 눈썹(fy −0.2)보다 위에서 끝난다.
+ * back: 얼굴 뒤에 깔리는 머리(단발·긴 머리 등).
+ */
+const HAIR_STYLES = {
+  short: { pad: 3, sideDrop: -0.05, thick: 5, fringe: [[-0.8, -0.38], [-0.45, -0.5], [-0.15, -0.42], [0.2, -0.52], [0.55, -0.44], [0.8, -0.38]] },
+  sidepart: { pad: 3, sideDrop: 0.0, thick: 4, fringe: [[-0.82, -0.36], [-0.55, -0.4], [-0.25, -0.5], [0.05, -0.68], [0.3, -0.6], [0.6, -0.52], [0.82, -0.42]] },
+  bob: { pad: 5, sideDrop: 0.55, thick: 7, back: 0.7, fringe: [[-0.8, -0.36], [-0.5, -0.4], [-0.2, -0.38], [0.15, -0.4], [0.5, -0.38], [0.8, -0.36]] },
+  long: { pad: 5, sideDrop: 0.5, thick: 7, back: 'long', fringe: [[-0.82, -0.15], [-0.6, -0.45], [-0.3, -0.66], [0, -0.74], [0.3, -0.66], [0.6, -0.45], [0.82, -0.15]] },
+  bun: { pad: 2, sideDrop: -0.2, thick: 4, bun: true, fringe: [[-0.82, -0.4], [-0.45, -0.62], [0, -0.7], [0.45, -0.62], [0.82, -0.4]] },
+  buzz: { pad: 1.5, sideDrop: -0.3, thick: 3, fringe: [[-0.84, -0.48], [-0.35, -0.66], [0.35, -0.66], [0.84, -0.48]] },
+  wavy: { pad: 6, sideDrop: 0.25, thick: 6, back: 0.35, fringe: [[-0.82, -0.4], [-0.6, -0.6], [-0.35, -0.5], [-0.1, -0.64], [0.15, -0.52], [0.4, -0.64], [0.65, -0.5], [0.82, -0.4]] },
+  ponytail: { pad: 3, sideDrop: 0.1, thick: 5, ponytail: true, fringe: [[-0.82, -0.3], [-0.6, -0.42], [-0.3, -0.48], [0.05, -0.58], [0.4, -0.64], [0.82, -0.42]] },
+};
+
+function drawBackHair(ctx, look) {
+  const s = HAIR_STYLES[look.hair];
+  const c = look.hairColor;
+  if (s.back === 'long') {
+    // 어깨 아래까지 내려오는 긴 머리
+    const right = [[1.22, 0.5], [1.25, 1.1], [1.22, 1.55], [1.1, 1.85], [0.9, 1.97], [0.68, 1.9], [0.55, 1.6], [0.45, 1.2], [0.3, 1.0], [0, 0.95]];
+    const left = right.slice(0, -1).reverse().map(([fx, fy]) => [-fx, fy]);
+    poly(ctx, [...eggArc(-Math.PI, 0, s.pad + 1), ...[...right, ...left].map(([fx, fy]) => rel(fx, fy))], c);
+  } else if (typeof s.back === 'number') {
+    const a = sideAngle(s.back);
+    poly(ctx, eggArc(a, -Math.PI - a, s.pad + 1), c);
+  }
+  if (s.bun) { circle(ctx, FACE.x, FACE.y - FACE.ry - 6, 9, c); }
+  if (s.ponytail) {
+    const top = rel(0.85, -0.55);
+    poly(ctx, [top, rel(1.35, -0.1), rel(1.45, 0.5), rel(1.2, 0.95), rel(1.0, 0.4), rel(0.9, -0.1)], c);
+    circle(ctx, top.x + 2, top.y + 3, 3.5, '#d98aa8');
+  }
+}
+
+function drawFrontHair(ctx, look) {
+  const s = HAIR_STYLES[look.hair];
+  const a = sideAngle(s.sideDrop);
+  const temple = sideAngle(-0.3);
+  const outer = eggArc(a, -Math.PI - a, s.pad);
+  const leftLock = [egg(-Math.PI - a, -s.thick), egg(-Math.PI - temple, -s.thick)];
+  const fringe = s.fringe.map(([fx, fy]) => rel(fx, fy));
+  const rightLock = [egg(temple, -s.thick), egg(a, -s.thick)];
+  // 옆머리가 관자놀이보다 위에서 끝나면 안쪽 경계를 앞머리로 바로 잇는다.
+  const inner = s.sideDrop > -0.3 ? [...leftLock, ...fringe, ...rightLock] : fringe;
+  poly(ctx, [...outer, ...inner], look.hairColor);
+  if (look.hair === 'ponytail') {
+    // 머리핀
+    ctx.strokeStyle = '#d98aa8'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    const p = rel(-0.55, -0.52); line(ctx, p.x - 5, p.y + 2, p.x + 5, p.y - 3);
+  }
+}
+
+function drawEars(ctx, look) {
+  [-1, 1].forEach((s) => {
+    const p = egg(s > 0 ? 0.05 : Math.PI - 0.05, -1);
+    ellipse(ctx, p.x, p.y + 2, 9, 13, look.skin.base);
+    ellipse(ctx, p.x + s * 1.5, p.y + 2, 4, 7, look.skin.shade);
+  });
+}
+
+function drawBody(ctx, look) {
+  const x = FACE.x;
+  const chin = FACE.y + FACE.ry;
+  const bottom = 318;
+  // 어깨: 목 아래에서 비스듬히 내려와 팔 윗부분에서 둥글게 꺾인다.
+  const half = [[8, chin + 3], [16, chin + 8], [27, chin + 13], [37, chin + 18], [43, chin + 23], [46, bottom - 2], [46, bottom]];
+  poly(ctx, [...half.map(([dx, y]) => ({ x: x - dx, y })).reverse(), ...half.map(([dx, y]) => ({ x: x + dx, y }))], look.clothes);
+}
+
+// 목은 옷 윗선(chin + 3) 바로 아래까지만 그리고, 턱 아래 그림자가 옷까지 이어지게 해 밝은 줄이 생기지 않게 한다.
+function drawNeck(ctx, look) {
+  const chin = FACE.y + FACE.ry;
+  ctx.fillStyle = look.skin.base; ctx.fillRect(FACE.x - 7, chin - 8, 14, 9);
+  ctx.fillStyle = look.skin.shade; ctx.fillRect(FACE.x - 7, chin - 1, 14, 5);
+}
+
+function drawOutfit(ctx, look, x, top, bottom) {
+  if (look.outfit === 'suit') {
+    // 흰 셔츠 V 깃 + 하늘색 넥타이 + 양복 깃 선
+    poly(ctx, [{ x: x - 9, y: top - 2 }, { x: x + 9, y: top - 2 }, { x: x, y: top + 14 }], '#f2f3f8');
+    poly(ctx, [{ x: x - 3, y: top + 3 }, { x: x + 3, y: top + 3 }, { x: x + 4, y: bottom - 4 }, { x: x, y: bottom }, { x: x - 4, y: bottom - 4 }], look.accent);
+    ctx.strokeStyle = '#1f2740'; ctx.lineWidth = 2;
+    line(ctx, x - 9, top - 2, x - 4, bottom); line(ctx, x + 9, top - 2, x + 4, bottom);
+  } else if (look.outfit === 'hoodie') {
+    // 목둘레 후드 테두리 + 흰 끈
+    ctx.strokeStyle = look.hoodRim; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, top - 4, 13, 0.05 * Math.PI, 0.95 * Math.PI); ctx.stroke();
+    ctx.strokeStyle = look.accent; ctx.lineWidth = 2; line(ctx, x - 5, top + 8, x - 6, top + 20); line(ctx, x + 5, top + 8, x + 6, top + 20);
+  } else {
+    // 둥근 목둘레 그림자
+    ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.arc(x, top - 2, 9, 0, Math.PI); ctx.fill();
+  }
+}
+
+function drawFace(ctx, look, expr) {
+  const { x, y, rx, ry, lineWidth } = FACE;
+  const ex = rx * 0.4, ey = y + ry * 0.06;
+  const browY = y - ry * 0.2;
+  ctx.strokeStyle = INK; ctx.fillStyle = INK; ctx.lineWidth = lineWidth; ctx.lineCap = 'round';
+  if (expr === 'neutral') {
+    [-1, 1].forEach((s) => { circle(ctx, x + s * ex, ey, 3.2, INK); line(ctx, x + s * ex - 4.5, browY, x + s * ex + 4.5, browY); });
+    ctx.beginPath(); ctx.arc(x, y + ry * 0.36, 5, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
+  }
+  if (expr === 'happy') {
+    [-1, 1].forEach((s) => {
+      ctx.beginPath(); ctx.arc(x + s * ex, ey + 2, 4, Math.PI, Math.PI * 2); ctx.stroke();
+      line(ctx, x + s * ex - 4.5, browY - 2, x + s * ex + 4.5, browY - 2);
+      circle(ctx, x + s * rx * 0.6, y + ry * 0.3, 4, '#ff7f9f', 0.5);
+    });
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, y + ry * 0.3, 7, 0, Math.PI); ctx.closePath(); ctx.fill();
+    circle(ctx, x, y + ry * 0.3 + 4, 3, '#e8607a');
+  }
+  if (expr === 'sad') {
+    [-1, 1].forEach((s) => {
+      circle(ctx, x + s * ex, ey + 1, 2.7, INK);
+      // 눈썹 안쪽이 올라간 八자
+      line(ctx, x + s * (ex + 5), browY + 1, x + s * (ex - 4), browY - 3);
+    });
+    ctx.beginPath(); ctx.arc(x, y + ry * 0.55, 5, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
+    // 땀방울(머리카락 위에 보이게 마지막에 그린다)
+    const sx = x + rx * 0.95, sy = y - ry * 0.05;
+    poly(ctx, [{ x: sx, y: sy - 8 }, { x: sx - 3.5, y: sy }, { x: sx + 3.5, y: sy }], '#8fd3ff');
+    circle(ctx, sx, sy, 3.5, '#8fd3ff');
+  }
+  if (look.glasses) {
+    ctx.strokeStyle = '#1e2233'; ctx.lineWidth = 2;
+    [-1, 1].forEach((s) => { ctx.beginPath(); ctx.arc(x + s * ex, ey, 6.5, 0, Math.PI * 2); ctx.stroke(); });
+    line(ctx, x - ex + 6.5, ey, x + ex - 6.5, ey);
+  }
+}
+
+// 그리는 순서: 몸 → 뒷머리(어깨 위로 내려옴) → 목 → 옷 깃 → 귀 → 얼굴 → 앞머리 → 눈·눈썹·입
+function drawFigure(ctx, look, expr) {
+  drawBody(ctx, look);
+  drawBackHair(ctx, look);
+  drawNeck(ctx, look);
+  drawOutfit(ctx, look, FACE.x, FACE.y + FACE.ry + 4, 318);
+  drawEars(ctx, look);
+  poly(ctx, eggArc(0, Math.PI * 2, 0, 48), look.skin.base);
+  drawFrontHair(ctx, look);
+  drawFace(ctx, look, expr);
+}
+
+function wrapLines(ctx, text, width) {
+  const lines = []; let cur = '';
+  for (const ch of text) { if (ctx.measureText(cur + ch).width > width && cur) { lines.push(cur); cur = ch; } else cur += ch; }
+  if (cur) lines.push(cur); return lines;
+}
+function bubble(ctx, area, text, border, tail) {
+  ctx.font = `13px ${FONT}`; const lines = wrapLines(ctx, text, area.width - 14); const h = lines.length * 16 + 14;
+  ctx.fillStyle = NEON.panel; rr(ctx, area.left, area.top, area.width, h, 8); ctx.fill();
+  ctx.strokeStyle = border; ctx.lineWidth = 2; ctx.stroke();
+  if (tail) { ctx.beginPath(); ctx.moveTo(area.left + 1, area.top + 16); ctx.lineTo(area.left - 7, area.top + 22); ctx.lineTo(area.left + 1, area.top + 28); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = NEON.light; ctx.textBaseline = 'top'; lines.forEach((t, i) => ctx.fillText(t, area.left + 7, area.top + 8 + i * 16));
+}
+
+// 손님 패널 하나(게임 좌표 x 49~299, y 166~370)
+function panelCanvas(look, expr, scale = 1) {
+  const c = document.createElement('canvas'); const W = 250, H = 205;
+  c.width = W * scale; c.height = H * scale; const ctx = c.getContext('2d');
+  ctx.scale(scale, scale); ctx.translate(-49, -166);
+  ctx.fillStyle = NEON.background; ctx.fillRect(49, 166, W, H);
+  ctx.fillStyle = NEON.panel; rr(ctx, 51, 168, 246, 200, 8); ctx.fill(); ctx.strokeStyle = NEON.waiting; ctx.lineWidth = 2; ctx.stroke();
+  drawFigure(ctx, look, expr);
+  ctx.fillStyle = NEON.light; ctx.font = `bold 13px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(look.name, L.figureX, L.nameY);
+  ctx.textAlign = 'left';
+  if (expr === 'happy') {
+    // 전달 성공: 받은 손님의 그림·이름·반응만 (하트·주문 말풍선 숨김)
+    bubble(ctx, L.reactionArea, `${look.name}: 고마워요, 덕분에 기운 나요.`, NEON.good, false);
+    return c;
+  }
+  ctx.font = `18px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = expr === 'sad' ? NEON.bad : NEON.light;
+  ctx.fillText(expr === 'sad' ? '♥♥♡' : '♥♥♥', L.figureX, L.heartsY); ctx.textAlign = 'left';
+  if (expr === 'sad') bubble(ctx, L.reactionArea, `${look.name}: 앗, 그 재료는 아니에요!`, NEON.bad, false);
+  bubble(ctx, L.orderBubbleArea, '시원하게 은하 토닉 하나요!', NEON.waiting, true);
+  return c;
+}
+
+// 손님 그림만 확대 (게임 좌표 x 49~145, y 218~318)
+function zoomCanvas(look, expr, scale) {
+  const c = document.createElement('canvas'); const W = 96, H = 100;
+  c.width = W * scale; c.height = H * scale; const ctx = c.getContext('2d');
+  ctx.scale(scale, scale); ctx.translate(-49, -218);
+  ctx.fillStyle = NEON.panel; ctx.fillRect(49, 218, W, H);
+  drawFigure(ctx, look, expr);
+  return c;
+}
+
+function addRow(section, title, items) {
+  const h = document.createElement('h3'); h.textContent = title; section.appendChild(h);
+  const row = document.createElement('div'); row.className = 'row';
+  items.forEach(([canvas, caption]) => { const cell = document.createElement('div'); cell.className = 'cell'; cell.appendChild(canvas); cell.append(caption); row.appendChild(cell); });
+  section.appendChild(row);
+}
+
+const EXPRS = [['neutral', '기본 (주문 중)'], ['happy', '기쁨 (전달 성공 1.5초)'], ['sad', '실망 (틀린 재료 2초)']];
+const section = document.getElementById('C');
+addRow(section, '실제 크기 · 손님 패널', EXPRS.map(([e, t]) => [panelCanvas(LOOKS[0], e), t]));
+addRow(section, '3배 확대 (참고용)', EXPRS.map(([e, t]) => [zoomCanvas(LOOKS[0], e, 3), t]));
+addRow(section, '일반 손님 6가지 + 단골 (실제 크기, 기본 표정)', [...LOOKS, MINSU, JIEUN].map((look) => [zoomCanvas(look, 'neutral', 1), look.name]));
+addRow(section, '일반 손님 6가지 + 단골 (2배)', [...LOOKS, MINSU, JIEUN].map((look) => [zoomCanvas(look, 'neutral', 2), look.name]));
+addRow(section, '단골 표정 (2배)', [MINSU, JIEUN].flatMap((look) => EXPRS.map(([e, t]) => [zoomCanvas(look, e, 2), `${look.name} · ${t.split(' ')[0]}`])));
+addRow(section, '작은 화면 미리보기 (0.5배, 휴대폰에서 작게 보일 때)', EXPRS.map(([e, t]) => [panelCanvas(LOOKS[0], e, 0.5), t.split(' ')[0]]));
+</script>
+</body>
+</html>

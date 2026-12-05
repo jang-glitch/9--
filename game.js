@@ -9,6 +9,7 @@ import { drawGlass } from './glass.js';
 import { getMoodOrderRecipeKey, MOOD_LINES } from './moodOrders.js';
 import { pickMistakeLine, pickOrderLine, pickSuccessLine, USUAL_ORDER_LINE } from './customerLines.js';
 import { drawSpeechBubble } from './speechBubble.js';
+import { drawCustomerFigure, getCustomerLook, getGenericLookCount } from './customerFigure.js';
 import { playClick, playMistake, playSuccess } from './sfx.js';
 
 const NEON = { background: 0x1e2233, panel: 0x2a2f45, player: 0x4fd8ff, waiting: 0xb57cff, good: 0x7cff6b, bad: 0xff5a36 };
@@ -39,7 +40,7 @@ const QUEUE_TITLE_MAX_WIDTH = 250;
 const CUSTOMER_LAYOUT = {
   reactionArea: { left: 59, top: 174, width: 230 },
   orderBubbleArea: { left: 148, top: 228, width: 141 },
-  figureX: 97, headY: 254, headRadius: 22, nameY: 328, heartsY: 351, nameMaxWidth: 88,
+  figureX: 97, faceY: 257, nameY: 328, heartsY: 351, nameMaxWidth: 88,
 };
 // 전달 성공 반응은 받은 손님만 보이는 짧은 장면이라 1.5초, 틀린 재료 반응은 2초.
 const SUCCESS_REACTION_SHOW_MS = 1500;
@@ -123,6 +124,8 @@ class BubbleTeaScene extends Phaser.Scene {
         customerName: regular ? `${regular.job} ${regular.name}` : `손님 ${index + 1}`,
         regularName: regular?.name ?? null,
         clothesColor: regular?.clothesColor ?? null,
+        // 일반 손님 생김새: 손님 번호 순서로 돌아가며 정한다(단골은 단골 외형).
+        lookId: index % getGenericLookCount(),
         usualOrder,
         moodLine,
         // 말풍선 대사는 주문을 만들 때 한 번 골라 둔다(다시 그려도 바뀌지 않게).
@@ -254,32 +257,33 @@ class BubbleTeaScene extends Phaser.Scene {
     const order = this.getSelectedOrder();
     const L = CUSTOMER_LAYOUT;
     this.roundedPanel(174, 268, 246, 200, NEON.waiting);
-    this.drawReaction();
+    // 반응 말풍선은 손님 그림 다음에 그려, 두 줄 반응이 머리 위쪽에 닿아도 말풍선이 위에 보이게 한다.
     // 전달 성공 반응 중에는 방금 받은 손님의 그림·이름·반응만 보인다. 주문서와 제조대는 이미 다음 손님 것이다.
-    const servedOrder = this.reaction?.servedOrder;
+    const servedOrder = this.reaction?.success ? this.reaction.order : null;
     if (servedOrder) {
-      this.drawCustomerFigure(servedOrder);
+      this.drawCustomerFigure(servedOrder, 'happy');
+      this.drawReaction();
       return;
     }
     if (!order) {
+      this.drawReaction();
       this.add.text(174, 284, '다음 손님을\n기다리는 중입니다.', this.playText(PLAY_FONT.body, PLAY_TEXT.light, true)).setOrigin(0.5).setAlign('center').setAlpha(MUTED_ALPHA);
       return;
     }
-    this.drawCustomerFigure(order);
+    // 틀린 재료 반응은 틀린 그 손님에게만 실망 표정을 보인다(다른 손님 카드를 골랐으면 기본 표정).
+    const mistakeReaction = this.reaction && !this.reaction.success && this.reaction.order.id === order.id;
+    this.drawCustomerFigure(order, mistakeReaction ? 'sad' : 'neutral');
     const hearts = `${'♥'.repeat(order.satisfaction)}${'♡'.repeat(order.maxSatisfaction - order.satisfaction)}`;
     this.add.text(L.figureX, L.heartsY, hearts, this.playText(PLAY_FONT.body, order.satisfaction <= 1 ? PLAY_TEXT.bad : PLAY_TEXT.light)).setOrigin(0.5);
     // 오른쪽 칸: 지금 손님의 주문 말풍선(손님이 지금 손님인 동안 계속 보인다)
     drawSpeechBubble(this, { area: L.orderBubbleArea, text: order.orderLine, textStyle: this.playText(PLAY_FONT.small), borderColor: NEON.waiting, tail: 'left' });
+    this.drawReaction();
   }
 
-  // 왼쪽 칸: 손님 그림과 이름 (손님 그림은 작업 29-7에서 사람처럼 다시 그린다)
-  drawCustomerFigure(order) {
+  // 왼쪽 칸: 손님 그림(design.md '손님 그림')과 이름. expression: 'neutral' | 'happy' | 'sad'
+  drawCustomerFigure(order, expression) {
     const L = CUSTOMER_LAYOUT;
-    this.add.circle(L.figureX, L.headY, L.headRadius, NEON.waiting);
-    this.add.circle(L.figureX - 8, L.headY - 3, 3, NEON.background);
-    this.add.circle(L.figureX + 8, L.headY - 3, 3, NEON.background);
-    this.add.graphics().fillStyle(order.clothesColor ?? NEON.waiting, order.clothesColor ? 0.9 : 0.55)
-      .fillRoundedRect(L.figureX - 27, L.headY + L.headRadius + 4, 54, 34, 12);
+    drawCustomerFigure(this, L.figureX, L.faceY, getCustomerLook(order), expression);
     const name = this.add.text(L.figureX, L.nameY, order.customerName, this.playText(PLAY_FONT.small, PLAY_TEXT.light, true)).setOrigin(0.5);
     name.setScale(Math.min(1, L.nameMaxWidth / name.width));
   }
@@ -294,10 +298,11 @@ class BubbleTeaScene extends Phaser.Scene {
     });
   }
 
-  // servedOrder: 전달 성공이면 방금 받은 손님. 반응 동안 그 손님을 손님 패널에 보여 준다.
-  showReaction(speaker, line, success, servedOrder = null) {
+  // order: 반응하는 손님. 전달 성공이면 반응 동안 그 손님을 손님 패널에 기쁜 표정으로 보여 주고,
+  // 틀린 재료면 그 손님이 지금 손님으로 보일 때 실망 표정을 보인다.
+  showReaction(order, line, success) {
     this.reactionTimer?.remove(false);
-    this.reaction = { speaker, line, success, servedOrder };
+    this.reaction = { speaker: order.customerName, line, success, order };
     this.reactionTimer = this.time.delayedCall(success ? SUCCESS_REACTION_SHOW_MS : MISTAKE_REACTION_SHOW_MS, () => {
       this.reaction = null;
       if (!this.finished) this.render();
@@ -380,7 +385,7 @@ class BubbleTeaScene extends Phaser.Scene {
       playMistake();
       this.selectedSteps = [];
       order.satisfaction -= 1;
-      this.showReaction(order.customerName, pickMistakeLine(), false);
+      this.showReaction(order, pickMistakeLine(), false);
       const timePenalty = getMistakeTimePenaltySeconds(this.level.id);
       this.remainingTime = Math.max(0, this.remainingTime - timePenalty);
       this.feedback = timePenalty
@@ -411,7 +416,7 @@ class BubbleTeaScene extends Phaser.Scene {
     if (!order || !this.isDrinkReady() || this.finished) return;
     playSuccess();
     order.served = true;
-    this.showReaction(order.customerName, pickSuccessLine(order), true, order);
+    this.showReaction(order, pickSuccessLine(order), true);
     this.sales += GAME_CONFIG.rewards.orderPrice;
     this.progress.coins += GAME_CONFIG.rewards.orderPrice + getWageBonus(this.progress);
     this.progress.experience += GAME_CONFIG.rewards.experiencePerOrder;
