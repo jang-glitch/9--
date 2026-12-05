@@ -10,6 +10,7 @@ import { getMoodOrderRecipeKey, MOOD_LINES } from './moodOrders.js';
 import { pickMistakeLine, pickOrderLine, pickSuccessLine, USUAL_ORDER_LINE } from './customerLines.js';
 import { drawSpeechBubble } from './speechBubble.js';
 import { drawCustomerFigure, getCustomerLook, getGenericLookCount } from './customerFigure.js';
+import { COUNTER_TOP_Y, drawBarBack, drawBarCounter } from './barBackground.js';
 import { playClick, playMistake, playSuccess } from './sfx.js';
 
 const NEON = { background: 0x1e2233, panel: 0x2a2f45, player: 0x4fd8ff, waiting: 0xb57cff, good: 0x7cff6b, bad: 0xff5a36 };
@@ -36,11 +37,15 @@ const USUAL_ORDER_TITLE = '"늘 마시던 걸로"';
 const MOOD_ORDER_TITLE = '기분 주문';
 // 기분 주문 대사: 손님 말풍선에 보여 주고, 대기열 카드에서는 카드 폭에 맞춰 자른다.
 const QUEUE_TITLE_MAX_WIDTH = 250;
-// 손님 패널(x 51~297, y 168~368) 안 배치: 맨 위 반응 말풍선, 왼쪽 손님 그림·이름·하트, 오른쪽 주문 말풍선.
+// 이름표·안내 판 색(design.md '손님 그림' 이름표)
+const NAME_CHIP_COLOR = 0x141726;
+// 손님 자리(x 51~297, y 168~352, 테두리 없음) 안 배치: 맨 위 반응 말풍선, 왼쪽 카운터 너머 손님과 이름표, 오른쪽 주문 말풍선.
+// 손님은 1.4배로 그리고 몸은 카운터 끝선까지 이어 카운터에 가려지게 한다(design.md '손님 그림', 작업 29-8).
 const CUSTOMER_LAYOUT = {
   reactionArea: { left: 59, top: 174, width: 230 },
-  orderBubbleArea: { left: 148, top: 228, width: 141 },
-  figureX: 97, faceY: 257, nameY: 328, heartsY: 351, nameMaxWidth: 88,
+  orderBubbleArea: { left: 150, top: 228, width: 139 },
+  figureX: 104, faceY: 262, figureScale: 1.4, nameChipY: 336,
+  waitingText: { x: 174, y: 284 },
 };
 // 전달 성공 반응은 받은 손님만 보이는 짧은 장면이라 1.5초, 틀린 재료 반응은 2초.
 const SUCCESS_REACTION_SHOW_MS = 1500;
@@ -206,10 +211,9 @@ class BubbleTeaScene extends Phaser.Scene {
   render() {
     this.tweens.killAll();
     this.children.removeAll(true);
-    this.add.rectangle(480, 300, GAME_CONFIG.canvas.width, GAME_CONFIG.canvas.height, NEON.background);
+    // 바 뒤쪽 풍경(design.md '바 배경'). 처음 한 번 만든 그림을 놓기만 한다. 카운터는 drawCustomer()에서 손님 다음에 놓는다.
+    drawBarBack(this, this.level.id < MENU_BOARD_FIRST_LEVEL_ID);
     this.add.rectangle(480, 35, GAME_CONFIG.canvas.width, 70, NEON.panel);
-    this.add.rectangle(480, 485, GAME_CONFIG.canvas.width, 230, NEON.panel);
-    this.add.rectangle(480, 371, GAME_CONFIG.canvas.width, 2, NEON.player, 0.35);
     this.drawHud();
     this.drawSign();
     this.drawCustomer();
@@ -256,36 +260,64 @@ class BubbleTeaScene extends Phaser.Scene {
   drawCustomer() {
     const order = this.getSelectedOrder();
     const L = CUSTOMER_LAYOUT;
-    this.roundedPanel(174, 268, 246, 200, NEON.waiting);
-    // 반응 말풍선은 손님 그림 다음에 그려, 두 줄 반응이 머리 위쪽에 닿아도 말풍선이 위에 보이게 한다.
+    // 그리는 순서: 손님 → 카운터(손님 몸을 가림) → 이름표·말풍선. 반응 말풍선은 맨 나중에 그려 머리 위쪽에 닿아도 위에 보이게 한다.
     // 전달 성공 반응 중에는 방금 받은 손님의 그림·이름·반응만 보인다. 주문서와 제조대는 이미 다음 손님 것이다.
     const servedOrder = this.reaction?.success ? this.reaction.order : null;
     if (servedOrder) {
       this.drawCustomerFigure(servedOrder, 'happy');
+      drawBarCounter(this);
+      this.drawNameChip(servedOrder, false);
       this.drawReaction();
       return;
     }
     if (!order) {
+      drawBarCounter(this);
       this.drawReaction();
-      this.add.text(174, 284, '다음 손님을\n기다리는 중입니다.', this.playText(PLAY_FONT.body, PLAY_TEXT.light, true)).setOrigin(0.5).setAlign('center').setAlpha(MUTED_ALPHA);
+      this.drawWaitingText();
       return;
     }
     // 틀린 재료 반응은 틀린 그 손님에게만 실망 표정을 보인다(다른 손님 카드를 골랐으면 기본 표정).
     const mistakeReaction = this.reaction && !this.reaction.success && this.reaction.order.id === order.id;
     this.drawCustomerFigure(order, mistakeReaction ? 'sad' : 'neutral');
-    const hearts = `${'♥'.repeat(order.satisfaction)}${'♡'.repeat(order.maxSatisfaction - order.satisfaction)}`;
-    this.add.text(L.figureX, L.heartsY, hearts, this.playText(PLAY_FONT.body, order.satisfaction <= 1 ? PLAY_TEXT.bad : PLAY_TEXT.light)).setOrigin(0.5);
+    drawBarCounter(this);
+    this.drawNameChip(order, true);
     // 오른쪽 칸: 지금 손님의 주문 말풍선(손님이 지금 손님인 동안 계속 보인다)
     drawSpeechBubble(this, { area: L.orderBubbleArea, text: order.orderLine, textStyle: this.playText(PLAY_FONT.small), borderColor: NEON.waiting, tail: 'left' });
     this.drawReaction();
   }
 
-  // 왼쪽 칸: 손님 그림(design.md '손님 그림')과 이름. expression: 'neutral' | 'happy' | 'sad'
+  // 왼쪽 칸: 카운터 너머 손님(design.md '손님 그림'). expression: 'neutral' | 'happy' | 'sad'
   drawCustomerFigure(order, expression) {
     const L = CUSTOMER_LAYOUT;
-    drawCustomerFigure(this, L.figureX, L.faceY, getCustomerLook(order), expression);
-    const name = this.add.text(L.figureX, L.nameY, order.customerName, this.playText(PLAY_FONT.small, PLAY_TEXT.light, true)).setOrigin(0.5);
-    name.setScale(Math.min(1, L.nameMaxWidth / name.width));
+    drawCustomerFigure(this, L.figureX, L.faceY, getCustomerLook(order), expression, { scale: L.figureScale, bodyBottomY: COUNTER_TOP_Y });
+  }
+
+  // 손님 가슴 높이의 이름표: "이름 ♥♥♡" 한 줄. 전달 성공 반응 중에는 하트를 뺀다.
+  drawNameChip(order, showHearts) {
+    const { figureX: x, nameChipY: y } = CUSTOMER_LAYOUT;
+    const name = this.add.text(0, y, order.customerName, this.playText(PLAY_FONT.small, PLAY_TEXT.light, true)).setOrigin(0, 0.5);
+    const hearts = showHearts
+      ? this.add.text(0, y, `${'♥'.repeat(order.satisfaction)}${'♡'.repeat(order.maxSatisfaction - order.satisfaction)}`, this.playText(16, order.satisfaction <= 1 ? PLAY_TEXT.bad : PLAY_TEXT.light)).setOrigin(0, 0.5)
+      : null;
+    const width = name.width + (hearts ? hearts.width + 8 : 0) + 16;
+    this.add.graphics()
+      .fillStyle(NAME_CHIP_COLOR, 0.9).fillRoundedRect(x - width / 2, y - 12, width, 24, 12)
+      .lineStyle(1, 0xf2f3f8, 0.25).strokeRoundedRect(x - width / 2, y - 12, width, 24, 12);
+    name.setX(x - width / 2 + 8);
+    this.children.bringToTop(name);
+    if (hearts) {
+      hearts.setX(name.x + name.width + 8);
+      this.children.bringToTop(hearts);
+    }
+  }
+
+  // 손님이 없을 때 안내. 창문 위에서도 읽히게 어두운 판 위에 쓴다.
+  drawWaitingText() {
+    const { x, y } = CUSTOMER_LAYOUT.waitingText;
+    const label = this.add.text(x, y, '다음 손님을\n기다리는 중입니다.', this.playText(PLAY_FONT.body, PLAY_TEXT.light, true)).setOrigin(0.5).setAlign('center');
+    this.add.graphics().fillStyle(NAME_CHIP_COLOR, 0.9)
+      .fillRoundedRect(x - label.width / 2 - 12, y - label.height / 2 - 8, label.width + 24, label.height + 16, 8);
+    this.children.bringToTop(label);
   }
 
   // 반응 말풍선: 패널 맨 위 칸에 성공 1.5초, 틀림 2초 동안. 게임을 멈추지 않고, 그동안에도 다음 음료를 바로 만들 수 있다.

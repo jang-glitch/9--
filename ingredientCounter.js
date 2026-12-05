@@ -2,11 +2,12 @@
 // 그림은 이미지 파일 없이 Phaser 3 Graphics 도형으로 그린다. 색은 design.md '재료와 음료의 색'을 따른다.
 
 // 화면 좌표(960×600). '선택한 재료' 줄(y 450, 13px) 아래부터 화면 끝까지 쓴다.
+// 카운터 윗면은 barBackground.js가 그리고, 여기서는 병을 올려 두는 낮은 진열대만 그린다(작업 29-8).
 export const COUNTER_LAYOUT = {
-  wallTop: 467, wallRight: 648, shelfY: 518, plankHeight: 16, counterY: 582, counterTopHeight: 3, tagHeight: 15,
+  rackRight: 644, shelfY: 518, plankHeight: 16, counterY: 582, counterTopHeight: 3, tagHeight: 15,
   rowCenters: [493, 559], firstX: 70, gapX: 126, hitWidth: 116, hitHeight: 52, itemSizes: [50, 48],
 };
-const SCENE_COLORS = { wall: 0x1b1f2f, ledge: 0x4a5378, counterFront: 0x363d58, neonEdge: 0x4fd8ff, tag: 0x141726 };
+const SCENE_COLORS = { rack: 0x5a6488, rackLeg: 0x8a93a8, tag: 0x141726 };
 const PRESS_LIFT = 4;
 const HOVER_LIFT = 1;
 const PRESS_BOUNCE_MS = 220;
@@ -162,16 +163,16 @@ export function getIngredientArt(name) {
   return INGREDIENT_ART[name];
 }
 
+// 병 5개를 올려 두는 카운터 위 낮은 금속 진열대(판 + 다리). 카운터 윗면은 barBackground.js가 그린다.
 function drawBackdrop(scene) {
   const L = COUNTER_LAYOUT;
-  const counterFrontTop = L.counterY + L.counterTopHeight;
+  const width = L.rackRight - 4;
   const g = scene.add.graphics();
-  g.fillStyle(SCENE_COLORS.wall).fillRect(0, L.wallTop, L.wallRight, L.counterY - L.wallTop);
-  g.fillStyle(SCENE_COLORS.ledge).fillRect(4, L.shelfY, L.wallRight - 8, L.plankHeight);
-  g.fillStyle(SCENE_COLORS.neonEdge, 0.9).fillRect(4, L.shelfY, L.wallRight - 8, 2);
-  g.fillStyle(SCENE_COLORS.ledge).fillRect(0, L.counterY, 960, L.counterTopHeight);
-  g.fillStyle(SCENE_COLORS.counterFront).fillRect(0, counterFrontTop, 960, 600 - counterFrontTop);
-  g.fillStyle(SCENE_COLORS.neonEdge, 0.9).fillRect(0, L.counterY, 960, 2);
+  g.fillStyle(0x000000, 0.25).fillRoundedRect(4, L.shelfY + 2, width, 10, 4);
+  g.fillStyle(SCENE_COLORS.rack).fillRect(4, L.shelfY, width, L.plankHeight - 2);
+  g.fillStyle(0xffffff, 0.18).fillRect(4, L.shelfY, width, 2);
+  [14, 324, 634].forEach((x) => g.fillStyle(SCENE_COLORS.rackLeg).fillRect(x - 3, L.shelfY + L.plankHeight - 2, 6, L.counterY - L.shelfY - L.plankHeight + 2));
+  g.fillStyle(0x000000, 0.25).fillRect(0, L.counterY, 960, 2);
 }
 
 function drawNameTag(scene, cx, top, name, style, alpha) {

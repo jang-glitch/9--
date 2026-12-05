@@ -61,10 +61,15 @@ export function getGenericLookCount() {
   return GENERIC_LOOKS.length;
 }
 
-/** cx, cy: 얼굴 가운데. expression: 'neutral' | 'happy' | 'sad' */
-export function drawCustomerFigure(scene, cx, cy, look, expression) {
+/**
+ * cx, cy: 얼굴 가운데(화면 좌표). expression: 'neutral' | 'happy' | 'sad'
+ * scale: 키워 그리는 배율. bodyBottomY: 몸 아래 끝(화면 좌표). 주면 어깨선이 그 높이까지 곧게 내려와
+ * 카운터에 가려지는 몸이 된다(작업 29-8). 둘 다 안 주면 기본 크기·기본 몸 길이로 그린다.
+ */
+export function drawCustomerFigure(scene, cx, cy, look, expression, { scale = 1, bodyBottomY = null } = {}) {
   const g = scene.add.graphics();
-  const f = makeFrame(cx, cy);
+  // 기본 크기 좌표로 그린 뒤 그림 전체를 scale배 한다(원점 기준이라 좌표를 미리 나눈다).
+  const f = makeFrame(cx / scale, cy / scale, bodyBottomY === null ? null : bodyBottomY / scale);
   drawBody(g, f, look);
   drawBackHair(g, f, look);
   drawNeck(g, f, look);
@@ -73,10 +78,10 @@ export function drawCustomerFigure(scene, cx, cy, look, expression) {
   g.fillStyle(look.skin.base).fillPoints(f.eggArc(0, Math.PI * 2, 0, 48), true);
   drawFrontHair(g, f, look);
   drawFace(g, f, look, expression);
-  return g;
+  return g.setScale(scale);
 }
 
-function makeFrame(cx, cy) {
+function makeFrame(cx, cy, bodyBottom) {
   // 달걀형 윤곽 위의 점. t는 각도(0 = 오른쪽, π/2 = 아래). 아래쪽일수록 폭이 좁다. pad만큼 밖(+)·안(−)으로 민다.
   const egg = (t, pad = 0) => {
     const narrow = 1 - 0.17 * Math.max(0, Math.sin(t));
@@ -85,7 +90,7 @@ function makeFrame(cx, cy) {
   return {
     cx, cy,
     chin: cy + FACE.ry,
-    bottom: cy + BODY_BOTTOM_FROM_CENTER,
+    bottom: bodyBottom ?? cy + BODY_BOTTOM_FROM_CENTER,
     egg,
     eggArc: (from, to, pad, steps = 24) => Array.from({ length: steps + 1 }, (_, i) => egg(from + ((to - from) * i) / steps, pad)),
     rel: (fx, fy) => ({ x: cx + fx * FACE.rx, y: cy + fy * FACE.ry }),
