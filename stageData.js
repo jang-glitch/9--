@@ -9,7 +9,7 @@ export const STAGE_DATA = [
   },
   {
     id: 2,
-    timeLimitSeconds: 75,
+    timeLimitSeconds: 60,
     targetSales: 20,
     customerCount: 2,
     recipeKeys: ['brownSugar', 'milkTea'],
@@ -17,10 +17,10 @@ export const STAGE_DATA = [
   },
   {
     id: 3,
-    timeLimitSeconds: 90,
+    timeLimitSeconds: 70,
     targetSales: 50,
     customerCount: 5,
     recipeKeys: ['brownSugar', 'milkTea', 'mangoTea', 'brownSugar', 'milkTea'],
-    customerAppearAtSeconds: [0, 12, 24, 36, 48],
+    customerAppearAtSeconds: [0, 10, 20, 30, 40],
   },
 ];

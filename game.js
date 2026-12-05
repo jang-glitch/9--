@@ -1,7 +1,7 @@
 import { GAME_CONFIG } from './config.js';
 import { ACTIONS, RECIPES } from './game-data.js';
 import { buyUpgrade, getMaxSatisfaction, getWageBonus, loadProgress, resetProgress, saveProgress } from './progress.js';
-import { getLevel, getPromotionRankName, getRankName, LAST_LEVEL_ID } from './levelFormula.js';
+import { getLevel, getPromotionRankName, getRankName, getWaitingSatisfactionIntervalSeconds, LAST_LEVEL_ID } from './levelFormula.js';
 import { drawMenuBoard, MENU_BOARD_FIRST_LEVEL_ID } from './menuBoard.js';
 import { getRegularVisit } from './regulars.js';
 import { drawIngredientCounter, playPressEffect, PRESS_EFFECT_MS } from './ingredientCounter.js';
@@ -153,7 +153,7 @@ class BubbleTeaScene extends Phaser.Scene {
     this.getAvailableOrders().forEach((order) => {
       if (order.id === active?.id) return;
       order.waitSeconds += 1;
-      if (order.waitSeconds % GAME_CONFIG.customer.waitingSatisfactionIntervalSeconds === 0) {
+      if (order.waitSeconds % getWaitingSatisfactionIntervalSeconds(this.level.id) === 0) {
         order.satisfaction -= 1;
         if (order.satisfaction === GAME_CONFIG.customer.failureSatisfaction) {
           this.finishLevel(false, `${order.customerName}의 만족도가 소진되었습니다.`);
