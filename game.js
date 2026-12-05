@@ -15,6 +15,12 @@ const PLAY_TEXT = { light: '#f2f3f8', dark: '#1e2233', player: '#4fd8ff', good: 
 const PLAY_FONT = { family: 'Pretendard, "Malgun Gothic", sans-serif', big: 32, body: 18, small: 13 };
 const MUTED_ALPHA = 0.65;
 const LAST_LEVEL_INDEX = LAST_LEVEL_ID - 1;
+// spec.md '승진 화면': 승진하는 레벨을 성공했을 때 다음 구간에 새로 나오는 것.
+const PROMOTION_NOTES = {
+  // 우주 토핑은 작업 30-3에서 적용할 때 이 문구에 다시 넣는다.
+  5: '이제 단골손님과 메뉴판이 등장합니다',
+  10: '이제 기분 주문 손님이 두 명씩 옵니다',
+};
 const ENDING_TEXT = {
   title: '축하합니다! 바 오너가 되었습니다',
   // 뜻이 끊기지 않게 정한 자리에서 줄을 바꾼다.
@@ -357,6 +363,8 @@ class BubbleTeaScene extends Phaser.Scene {
     this.finished = true;
     if (this.clock) this.clock.remove(false);
     this.result = { success, message };
+    // 승진하는 레벨(5·10)을 성공하면 결과 화면 전에 승진 화면을 먼저 보여 준다.
+    this.showingPromotion = success && getPromotionRankName(this.level.id) !== null;
     if (this.queryStageIndex === null && success) {
       this.progress.currentStageIndex = Math.min(this.levelIndex + 1, LAST_LEVEL_INDEX);
       if (this.levelIndex === LAST_LEVEL_INDEX) this.progress.gameCompleted = true;
@@ -372,11 +380,11 @@ class BubbleTeaScene extends Phaser.Scene {
       this.drawEnding();
       return;
     }
-    this.add.rectangle(480, 300, 960, 600, COLORS.ink, 0.78);
-    const promotionRankName = success ? getPromotionRankName(this.level.id) : null;
-    if (promotionRankName) {
-      this.add.text(480, 82, `축하합니다! ${promotionRankName}로 승진했습니다!`, this.textStyle(22, PLAY_TEXT.good, true)).setOrigin(0.5);
+    if (this.showingPromotion) {
+      this.drawPromotion();
+      return;
     }
+    this.add.rectangle(480, 300, 960, 600, COLORS.ink, 0.78);
     this.add.text(480, 125, success ? '레벨 성공!' : '레벨 실패', this.textStyle(34, '#ffffff', true)).setOrigin(0.5);
     this.add.text(480, 170, message, this.textStyle(18, '#ffffff')).setOrigin(0.5);
     this.add.text(480, 202, `보유 돈 ${this.progress.coins} · 경험치 ${this.progress.experience}`, this.textStyle(17, '#ffffff')).setOrigin(0.5);
@@ -393,6 +401,18 @@ class BubbleTeaScene extends Phaser.Scene {
 
   purchaseUpgrade(id) {
     if (buyUpgrade(this.progress, id)) this.render();
+  }
+
+  drawPromotion() {
+    const rankChange = `${getRankName(this.level.id)} → ${getPromotionRankName(this.level.id)}`;
+    this.add.rectangle(480, 300, 960, 600, NEON.background, 0.98);
+    this.add.text(480, 200, '승진!', this.playText(PLAY_FONT.big, PLAY_TEXT.player, true)).setOrigin(0.5);
+    this.add.text(480, 260, rankChange, this.playText(PLAY_FONT.body, PLAY_TEXT.good, true)).setOrigin(0.5);
+    this.add.text(480, 310, PROMOTION_NOTES[this.level.id] ?? '', this.playText(PLAY_FONT.body)).setOrigin(0.5);
+    this.playButton(480, 400, 200, 54, '계속', () => {
+      this.showingPromotion = false;
+      this.render();
+    }, false, true);
   }
 
   // spec.md '엔딩': 레벨 15를 성공하면 바 오너가 되는 한 화면. "처음부터"는 저장을 초기화하고 레벨 1부터 시작한다.
