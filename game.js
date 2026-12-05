@@ -41,7 +41,9 @@ const CUSTOMER_LAYOUT = {
   orderBubbleArea: { left: 148, top: 228, width: 141 },
   figureX: 97, headY: 254, headRadius: 22, nameY: 328, heartsY: 351, nameMaxWidth: 88,
 };
-const REACTION_SHOW_MS = 2000;
+// 전달 성공 반응은 받은 손님만 보이는 짧은 장면이라 1.5초, 틀린 재료 반응은 2초.
+const SUCCESS_REACTION_SHOW_MS = 1500;
+const MISTAKE_REACTION_SHOW_MS = 2000;
 
 // "늘 마시던 걸로"와 기분 주문은 메뉴 이름을 보여 주지 않는다.
 function getOrderTitle(order) {
@@ -253,11 +255,26 @@ class BubbleTeaScene extends Phaser.Scene {
     const L = CUSTOMER_LAYOUT;
     this.roundedPanel(174, 268, 246, 200, NEON.waiting);
     this.drawReaction();
+    // 전달 성공 반응 중에는 방금 받은 손님의 그림·이름·반응만 보인다. 주문서와 제조대는 이미 다음 손님 것이다.
+    const servedOrder = this.reaction?.servedOrder;
+    if (servedOrder) {
+      this.drawCustomerFigure(servedOrder);
+      return;
+    }
     if (!order) {
       this.add.text(174, 284, '다음 손님을\n기다리는 중입니다.', this.playText(PLAY_FONT.body, PLAY_TEXT.light, true)).setOrigin(0.5).setAlign('center').setAlpha(MUTED_ALPHA);
       return;
     }
-    // 왼쪽 칸: 손님 그림·이름·하트 (손님 그림은 작업 29-7에서 사람처럼 다시 그린다)
+    this.drawCustomerFigure(order);
+    const hearts = `${'♥'.repeat(order.satisfaction)}${'♡'.repeat(order.maxSatisfaction - order.satisfaction)}`;
+    this.add.text(L.figureX, L.heartsY, hearts, this.playText(PLAY_FONT.body, order.satisfaction <= 1 ? PLAY_TEXT.bad : PLAY_TEXT.light)).setOrigin(0.5);
+    // 오른쪽 칸: 지금 손님의 주문 말풍선(손님이 지금 손님인 동안 계속 보인다)
+    drawSpeechBubble(this, { area: L.orderBubbleArea, text: order.orderLine, textStyle: this.playText(PLAY_FONT.small), borderColor: NEON.waiting, tail: 'left' });
+  }
+
+  // 왼쪽 칸: 손님 그림과 이름 (손님 그림은 작업 29-7에서 사람처럼 다시 그린다)
+  drawCustomerFigure(order) {
+    const L = CUSTOMER_LAYOUT;
     this.add.circle(L.figureX, L.headY, L.headRadius, NEON.waiting);
     this.add.circle(L.figureX - 8, L.headY - 3, 3, NEON.background);
     this.add.circle(L.figureX + 8, L.headY - 3, 3, NEON.background);
@@ -265,13 +282,9 @@ class BubbleTeaScene extends Phaser.Scene {
       .fillRoundedRect(L.figureX - 27, L.headY + L.headRadius + 4, 54, 34, 12);
     const name = this.add.text(L.figureX, L.nameY, order.customerName, this.playText(PLAY_FONT.small, PLAY_TEXT.light, true)).setOrigin(0.5);
     name.setScale(Math.min(1, L.nameMaxWidth / name.width));
-    const hearts = `${'♥'.repeat(order.satisfaction)}${'♡'.repeat(order.maxSatisfaction - order.satisfaction)}`;
-    this.add.text(L.figureX, L.heartsY, hearts, this.playText(PLAY_FONT.body, order.satisfaction <= 1 ? PLAY_TEXT.bad : PLAY_TEXT.light)).setOrigin(0.5);
-    // 오른쪽 칸: 지금 손님의 주문 말풍선(손님이 지금 손님인 동안 계속 보인다)
-    drawSpeechBubble(this, { area: L.orderBubbleArea, text: order.orderLine, textStyle: this.playText(PLAY_FONT.small), borderColor: NEON.waiting, tail: 'left' });
   }
 
-  // 반응 말풍선: 패널 맨 위 칸에 2초 동안. 게임을 멈추지 않고, 그동안에도 다음 음료를 바로 만들 수 있다.
+  // 반응 말풍선: 패널 맨 위 칸에 성공 1.5초, 틀림 2초 동안. 게임을 멈추지 않고, 그동안에도 다음 음료를 바로 만들 수 있다.
   drawReaction() {
     if (!this.reaction) return;
     const { speaker, line, success } = this.reaction;
@@ -281,10 +294,11 @@ class BubbleTeaScene extends Phaser.Scene {
     });
   }
 
-  showReaction(speaker, line, success) {
+  // servedOrder: 전달 성공이면 방금 받은 손님. 반응 동안 그 손님을 손님 패널에 보여 준다.
+  showReaction(speaker, line, success, servedOrder = null) {
     this.reactionTimer?.remove(false);
-    this.reaction = { speaker, line, success };
-    this.reactionTimer = this.time.delayedCall(REACTION_SHOW_MS, () => {
+    this.reaction = { speaker, line, success, servedOrder };
+    this.reactionTimer = this.time.delayedCall(success ? SUCCESS_REACTION_SHOW_MS : MISTAKE_REACTION_SHOW_MS, () => {
       this.reaction = null;
       if (!this.finished) this.render();
     });
@@ -397,7 +411,7 @@ class BubbleTeaScene extends Phaser.Scene {
     if (!order || !this.isDrinkReady() || this.finished) return;
     playSuccess();
     order.served = true;
-    this.showReaction(order.customerName, pickSuccessLine(order), true);
+    this.showReaction(order.customerName, pickSuccessLine(order), true, order);
     this.sales += GAME_CONFIG.rewards.orderPrice;
     this.progress.coins += GAME_CONFIG.rewards.orderPrice + getWageBonus(this.progress);
     this.progress.experience += GAME_CONFIG.rewards.experiencePerOrder;
