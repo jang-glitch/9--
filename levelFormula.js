@@ -29,6 +29,24 @@ function createFormulaLevel(id) {
   };
 }
 
+// spec.md '직급과 레벨': 레벨 5·10을 성공하면 다음 직급으로 승진한다.
+const RANKS = [
+  { lastLevelId: 5, name: '견습 바텐더' },
+  { lastLevelId: 10, name: '바텐더' },
+  { lastLevelId: LAST_LEVEL_ID, name: '헤드 바텐더' },
+];
+
+export function getRankName(levelId) {
+  return RANKS.find((rank) => levelId <= rank.lastLevelId).name;
+}
+
+// 이 레벨을 성공하면 오르는 직급. 승진하지 않는 레벨이면 null.
+export function getPromotionRankName(levelId) {
+  if (levelId >= LAST_LEVEL_ID) return null;
+  const nextRankName = getRankName(levelId + 1);
+  return nextRankName === getRankName(levelId) ? null : nextRankName;
+}
+
 // 레벨 번호 = levelIndex + 1
 export function getLevel(levelIndex) {
   return STAGE_DATA[levelIndex] ?? createFormulaLevel(levelIndex + 1);

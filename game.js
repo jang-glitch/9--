@@ -1,7 +1,7 @@
 import { GAME_CONFIG } from './config.js';
 import { ACTIONS, RECIPES } from './game-data.js';
 import { buyUpgrade, getMaxSatisfaction, getWageBonus, loadProgress, resetProgress, saveProgress } from './progress.js';
-import { getLevel, LAST_LEVEL_ID } from './levelFormula.js';
+import { getLevel, getPromotionRankName, getRankName, LAST_LEVEL_ID } from './levelFormula.js';
 import { playClick, playMistake, playSuccess } from './sfx.js';
 
 const COLORS = { ink: 0x2d2427, background: 0xf7f1eb, counter: 0xd8b99a, card: 0xffffff, accent: 0x8b3a52, good: 0x49764d, bad: 0xb44747 };
@@ -147,7 +147,7 @@ class BubbleTeaScene extends Phaser.Scene {
 
   drawHud() {
     const label = (x, text) => this.add.text(x, 8, text, this.playText(PLAY_FONT.small)).setAlpha(MUTED_ALPHA);
-    label(28, `레벨 ${this.level.id} · 견습 바텐더`);
+    label(28, `레벨 ${this.level.id} · ${getRankName(this.level.id)}`);
     this.add.text(28, 24, `${this.remainingTime}초`, this.playText(PLAY_FONT.big, this.remainingTime <= 10 ? PLAY_TEXT.bad : PLAY_TEXT.light, true));
     label(220, '매출 / 목표 (코인)');
     this.add.text(220, 22, `${this.sales} / ${this.level.targetSales}`, this.playText(PLAY_FONT.big, PLAY_TEXT.light, true));
@@ -320,6 +320,10 @@ class BubbleTeaScene extends Phaser.Scene {
   drawResult() {
     const { success, message } = this.result;
     this.add.rectangle(480, 300, 960, 600, COLORS.ink, 0.78);
+    const promotionRankName = success ? getPromotionRankName(this.level.id) : null;
+    if (promotionRankName) {
+      this.add.text(480, 82, `축하합니다! ${promotionRankName}로 승진했습니다!`, this.textStyle(22, PLAY_TEXT.good, true)).setOrigin(0.5);
+    }
     this.add.text(480, 125, success ? '레벨 성공!' : '레벨 실패', this.textStyle(34, '#ffffff', true)).setOrigin(0.5);
     this.add.text(480, 170, message, this.textStyle(18, '#ffffff')).setOrigin(0.5);
     this.add.text(480, 202, `보유 돈 ${this.progress.coins} · 경험치 ${this.progress.experience}`, this.textStyle(17, '#ffffff')).setOrigin(0.5);
