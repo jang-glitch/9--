@@ -5,10 +5,22 @@ export const REGULARS = {
   jieun: { name: '지은', job: '대학생', recipeKey: 'milkTea', clothesColor: 0x7cff6b },
 };
 
-// 레벨별 첫 손님으로 오는 단골. 같은 레벨 재방문과 레벨 7 이후는 작업 26·27에서 더한다.
-const FIRST_CUSTOMER_REGULAR_IDS = { 6: 'minsu' };
+// 레벨별 단골 자리. customerNumber는 1부터 센 손님 순서다.
+// 목표 매출에 도달하면 레벨이 바로 끝나므로 "늘 마시던 걸로"(usualOrder) 자리는 목표 주문 수 안쪽에 둔다.
+const REGULAR_VISITS = {
+  6: [
+    { customerNumber: 1, regularId: 'minsu', usualOrder: false },
+    { customerNumber: 6, regularId: 'minsu', usualOrder: true },
+  ],
+  7: [
+    { customerNumber: 1, regularId: 'jieun', usualOrder: false },
+    { customerNumber: 5, regularId: 'minsu', usualOrder: true },
+    { customerNumber: 7, regularId: 'jieun', usualOrder: true },
+  ],
+};
 
-export function getRegularForSlot(levelId, customerIndex) {
-  if (customerIndex !== 0) return null;
-  return REGULARS[FIRST_CUSTOMER_REGULAR_IDS[levelId]] ?? null;
+// 이 자리에 오는 단골과 "늘 마시던 걸로" 여부. 단골 자리가 아니면 null.
+export function getRegularVisit(levelId, customerIndex) {
+  const visit = REGULAR_VISITS[levelId]?.find((item) => item.customerNumber === customerIndex + 1);
+  return visit ? { regular: REGULARS[visit.regularId], usualOrder: visit.usualOrder } : null;
 }

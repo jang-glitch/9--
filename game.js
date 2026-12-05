@@ -3,7 +3,7 @@ import { ACTIONS, RECIPES } from './game-data.js';
 import { buyUpgrade, getMaxSatisfaction, getWageBonus, loadProgress, resetProgress, saveProgress } from './progress.js';
 import { getLevel, getPromotionRankName, getRankName, LAST_LEVEL_ID } from './levelFormula.js';
 import { drawMenuBoard, MENU_BOARD_FIRST_LEVEL_ID } from './menuBoard.js';
-import { getRegularForSlot } from './regulars.js';
+import { getRegularVisit } from './regulars.js';
 import { playClick, playMistake, playSuccess } from './sfx.js';
 
 const COLORS = { ink: 0x2d2427, background: 0xf7f1eb, counter: 0xd8b99a, card: 0xffffff, accent: 0x8b3a52, good: 0x49764d, bad: 0xb44747 };
@@ -15,6 +15,12 @@ const LAST_LEVEL_INDEX = LAST_LEVEL_ID - 1;
 const SMALL_SIGN_FONT_SIZE = 24;
 // HUD(아래 끝 70)와 손님 패널·주문 카드(위 끝 166) 사이, 대기열 카드(왼쪽 끝 675) 왼쪽
 const MENU_BOARD_AREA = { left: 172, top: 76, width: 492, height: 86 };
+const USUAL_ORDER_TITLE = '"늘 마시던 걸로"';
+
+// "늘 마시던 걸로" 주문은 메뉴 이름을 보여 주지 않는다.
+function getOrderTitle(order) {
+  return order.usualOrder ? USUAL_ORDER_TITLE : order.name;
+}
 
 function getQueryStageIndex() {
   const id = Number(new URLSearchParams(window.location.search).get(GAME_CONFIG.startup.stageQueryParameter));
@@ -63,12 +69,14 @@ class BubbleTeaScene extends Phaser.Scene {
     this.finished = false;
     this.result = null;
     this.orders = this.level.recipeKeys.map((recipeKey, index) => {
-      const regular = getRegularForSlot(this.level.id, index);
+      const visit = getRegularVisit(this.level.id, index);
+      const regular = visit?.regular;
       return {
         id: index,
         ...RECIPES[regular?.recipeKey ?? recipeKey],
         customerName: regular ? `${regular.job} ${regular.name}` : `손님 ${index + 1}`,
         clothesColor: regular?.clothesColor ?? null,
+        usualOrder: visit?.usualOrder ?? false,
         appearAtSeconds: this.level.customerAppearAtSeconds[index],
         appeared: false,
         served: false,
@@ -213,8 +221,9 @@ class BubbleTeaScene extends Phaser.Scene {
     }
     this.add.text(336, 176, '현재 주문', this.playText(PLAY_FONT.small)).setAlpha(MUTED_ALPHA);
     this.add.text(628, 176, `판매가 ${GAME_CONFIG.rewards.orderPrice}코인`, this.playText(PLAY_FONT.small, PLAY_TEXT.good)).setOrigin(1, 0);
-    this.add.text(336, 194, order.name, this.playText(PLAY_FONT.body, PLAY_TEXT.light, true));
-    order.steps.forEach((step, index) => {
+    this.add.text(336, 194, getOrderTitle(order), this.playText(PLAY_FONT.body, PLAY_TEXT.light, true));
+    // "늘 마시던 걸로" 주문은 제조 순서를 보여 주지 않는다.
+    if (!order.usualOrder) order.steps.forEach((step, index) => {
       const done = index < this.selectedSteps.length;
       const current = index === this.selectedSteps.length;
       const color = done ? PLAY_TEXT.good : current ? PLAY_TEXT.player : PLAY_TEXT.light;
@@ -250,7 +259,7 @@ class BubbleTeaScene extends Phaser.Scene {
       const selected = order.id === this.selectedOrderId;
       const y = 140 + index * 78;
       this.roundedPanel(810, y, 270, 66, selected ? NEON.player : NEON.waiting, selected ? 3 : 2);
-      this.add.text(684, y - 24, order.name, this.playText(PLAY_FONT.body, PLAY_TEXT.light, selected));
+      this.add.text(684, y - 24, getOrderTitle(order), this.playText(PLAY_FONT.body, PLAY_TEXT.light, selected));
       const lowSatisfaction = order.satisfaction <= 1;
       const status = this.add.text(684, y + 6, `${order.customerName} · ♥ ${order.satisfaction}/${order.maxSatisfaction} · 대기 ${order.waitSeconds}초`, this.playText(PLAY_FONT.small, lowSatisfaction ? PLAY_TEXT.bad : PLAY_TEXT.light));
       if (!lowSatisfaction) status.setAlpha(MUTED_ALPHA);
