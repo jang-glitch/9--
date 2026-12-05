@@ -1,7 +1,7 @@
 import { GAME_CONFIG } from './config.js';
 import { ACTIONS, RECIPES } from './game-data.js';
 import { buyUpgrade, getMaxSatisfaction, getWageBonus, loadProgress, resetProgress, saveProgress } from './progress.js';
-import { getLevel, getPromotionRankName, getRankName, getWaitingSatisfactionIntervalSeconds, LAST_LEVEL_ID } from './levelFormula.js';
+import { callsNextCustomerEarly, getLevel, getOrderRecipeKey, getMistakeTimePenaltySeconds, getPromotionRankName, getRankName, getWaitingSatisfactionIntervalSeconds, LAST_LEVEL_ID } from './levelFormula.js';
 import { drawMenuBoard, MENU_BOARD_FIRST_LEVEL_ID } from './menuBoard.js';
 import { getRegularVisit } from './regulars.js';
 import { drawIngredientCounter, playPressEffect, PRESS_EFFECT_MS } from './ingredientCounter.js';
@@ -90,6 +90,8 @@ class BubbleTeaScene extends Phaser.Scene {
     this.levelIndex = levelIndex;
     this.level = getLevel(levelIndex);
     this.remainingTime = this.level.timeLimitSeconds;
+    // 손님 등장 시각은 실제로 흐른 시간으로 잰다(실수 시간 벌칙이 등장을 앞당기지 않게).
+    this.elapsedSeconds = 0;
     this.sales = GAME_CONFIG.player.initialSales;
     this.selectedSteps = [];
     this.feedback = '주문 순서대로 재료를 선택하세요.';
@@ -101,7 +103,7 @@ class BubbleTeaScene extends Phaser.Scene {
       const moodRecipeKey = regular ? null : getMoodOrderRecipeKey(this.level.id, index);
       return {
         id: index,
-        ...RECIPES[regular?.recipeKey ?? moodRecipeKey ?? recipeKey],
+        ...RECIPES[getOrderRecipeKey(this.level.id, index, recipeKey)],
         customerName: regular ? `${regular.job} ${regular.name}` : `손님 ${index + 1}`,
         clothesColor: regular?.clothesColor ?? null,
         usualOrder: visit?.usualOrder ?? false,
@@ -123,7 +125,10 @@ class BubbleTeaScene extends Phaser.Scene {
 
   tick() {
     this.remainingTime -= 1;
+    this.elapsedSeconds += 1;
     this.revealDueOrders();
+    // 레벨 6부터는 손님이 없는 동안 새 손님이 오면 그 손님을 바로 고른다(레벨 1~5는 원래 바로 불러서 고른다).
+    if (!this.isManufacturingLocked()) this.selectFirstAvailableOrder();
     this.updateWaitingSatisfaction();
     if (this.finished) return;
     if (this.remainingTime <= 0) {
@@ -135,7 +140,7 @@ class BubbleTeaScene extends Phaser.Scene {
   }
 
   revealDueOrders() {
-    const elapsed = this.level.timeLimitSeconds - this.remainingTime;
+    const elapsed = this.elapsedSeconds;
     // 대기열이 꽉 차면 등장 시점이 지난 손님도 자리가 날 때까지 기다린다.
     this.orders.filter((order) => !order.appeared && order.appearAtSeconds <= elapsed)
       .forEach((order) => {
@@ -316,9 +321,17 @@ class BubbleTeaScene extends Phaser.Scene {
       playMistake();
       this.selectedSteps = [];
       order.satisfaction -= 1;
-      this.feedback = '순서가 틀렸습니다. 현재 음료를 처음부터 다시 만드세요. (만족도 -1)';
+      const timePenalty = getMistakeTimePenaltySeconds(this.level.id);
+      this.remainingTime = Math.max(0, this.remainingTime - timePenalty);
+      this.feedback = timePenalty
+        ? `순서가 틀렸습니다. 현재 음료를 처음부터 다시 만드세요. (만족도 -1, 시간 -${timePenalty}초)`
+        : '순서가 틀렸습니다. 현재 음료를 처음부터 다시 만드세요. (만족도 -1)';
       if (order.satisfaction === GAME_CONFIG.customer.failureSatisfaction) {
         this.finishLevel(false, `${order.customerName}의 만족도가 소진되었습니다.`);
+        return;
+      }
+      if (this.remainingTime === 0) {
+        this.finishLevel(false, '시간이 초과되었습니다.');
         return;
       }
     } else {
@@ -344,7 +357,7 @@ class BubbleTeaScene extends Phaser.Scene {
     this.selectedSteps = [];
     this.revealDueOrders();
     this.feedback = `${order.customerName} 주문 완료! +${GAME_CONFIG.rewards.orderPrice}코인, 시급 +${getWageBonus(this.progress)}코인, 경험치 +${GAME_CONFIG.rewards.experiencePerOrder}`;
-    if (!this.getAvailableOrders().length) this.revealNextOrder();
+    if (!this.getAvailableOrders().length && callsNextCustomerEarly(this.level.id)) this.revealNextOrder();
     this.selectFirstAvailableOrder();
     saveProgress(this.progress);
     if (this.orders.every((item) => item.served)) {
