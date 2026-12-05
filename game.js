@@ -9,7 +9,6 @@ import { drawGlass } from './glass.js';
 import { getMoodOrderRecipeKey, MOOD_LINES } from './moodOrders.js';
 import { playClick, playMistake, playSuccess } from './sfx.js';
 
-const COLORS = { ink: 0x2d2427, background: 0xf7f1eb, counter: 0xd8b99a, card: 0xffffff, accent: 0x8b3a52, good: 0x49764d, bad: 0xb44747 };
 const NEON = { background: 0x1e2233, panel: 0x2a2f45, player: 0x4fd8ff, waiting: 0xb57cff, good: 0x7cff6b, bad: 0xff5a36 };
 const PLAY_TEXT = { light: '#f2f3f8', dark: '#1e2233', player: '#4fd8ff', good: '#7cff6b', bad: '#ff5a36' };
 const PLAY_FONT = { family: 'Pretendard, "Malgun Gothic", sans-serif', big: 32, body: 18, small: 13 };
@@ -397,19 +396,21 @@ class BubbleTeaScene extends Phaser.Scene {
       this.drawPromotion();
       return;
     }
-    this.add.rectangle(480, 300, 960, 600, COLORS.ink, 0.78);
-    this.add.text(480, 125, success ? '레벨 성공!' : '레벨 실패', this.textStyle(34, '#ffffff', true)).setOrigin(0.5);
-    this.add.text(480, 170, message, this.textStyle(18, '#ffffff')).setOrigin(0.5);
-    this.add.text(480, 202, `보유 돈 ${this.progress.coins} · 경험치 ${this.progress.experience}`, this.textStyle(17, '#ffffff')).setOrigin(0.5);
-    this.add.text(480, 242, '바 업그레이드', this.textStyle(20, '#ffffff', true)).setOrigin(0.5);
+    // 승진·엔딩 화면처럼 뒤 게임 화면을 거의 다 가리고, 가운데 결과 창 안에 모든 글자와 버튼을 둔다.
+    this.add.rectangle(480, 300, 960, 600, NEON.background, 0.98);
+    this.roundedPanel(480, 300, 520, 440, success ? NEON.good : NEON.bad);
+    this.add.text(480, 125, success ? '레벨 성공!' : '레벨 실패', this.playText(PLAY_FONT.big, success ? PLAY_TEXT.good : PLAY_TEXT.bad, true)).setOrigin(0.5);
+    this.add.text(480, 170, message, this.playText(PLAY_FONT.body)).setOrigin(0.5);
+    this.add.text(480, 203, `보유 돈 ${this.progress.coins} · 경험치 ${this.progress.experience}`, this.playText(PLAY_FONT.body)).setOrigin(0.5).setAlpha(MUTED_ALPHA);
+    this.add.text(480, 250, '바 업그레이드', this.playText(PLAY_FONT.body, PLAY_TEXT.light, true)).setOrigin(0.5);
     GAME_CONFIG.upgrades.forEach((upgrade, index) => {
       const purchased = this.progress.purchasedUpgradeIds.includes(upgrade.id);
       const label = purchased ? `${upgrade.name} · 구매 완료` : `${upgrade.name} · ${upgrade.cost}코인`;
-      this.button(480, 282 + index * 44, 280, 34, label, () => this.purchaseUpgrade(upgrade.id), purchased || this.progress.coins < upgrade.cost, purchased ? COLORS.good : COLORS.accent);
+      this.playButton(480, 292 + index * 46, 300, 38, label, () => this.purchaseUpgrade(upgrade.id), purchased || this.progress.coins < upgrade.cost, false);
     });
     const isLast = this.levelIndex === LAST_LEVEL_INDEX;
     const nextLabel = success && !isLast ? '다음 레벨' : success ? '새 게임' : '다시 도전';
-    this.button(480, 445, 220, 50, nextLabel, () => this.continueFromResult(success, isLast), false, COLORS.accent);
+    this.playButton(480, 462, 220, 54, nextLabel, () => this.continueFromResult(success, isLast), false, true);
   }
 
   purchaseUpgrade(id) {
@@ -448,14 +449,6 @@ class BubbleTeaScene extends Phaser.Scene {
     this.startLevel(success ? this.levelIndex + 1 : this.levelIndex);
   }
 
-  button(x, y, width, height, label, handler, disabled, color = COLORS.accent) {
-    const rect = this.add.rectangle(x, y, width, height, disabled ? 0xb9aea9 : color).setStrokeStyle(1, COLORS.ink);
-    const text = this.add.text(x, y, label, this.textStyle(14, '#ffffff', true)).setOrigin(0.5);
-    if (!disabled) {
-      rect.setInteractive({ useHandCursor: true }).on('pointerdown', handler);
-      text.setInteractive({ useHandCursor: true }).on('pointerdown', handler);
-    }
-  }
 
   roundedPanel(x, y, width, height, strokeColor, strokeWidth = 2) {
     return this.add.graphics()
@@ -493,8 +486,6 @@ class BubbleTeaScene extends Phaser.Scene {
   }
 
   playText(size, color = PLAY_TEXT.light, bold = false) { return { fontFamily: PLAY_FONT.family, fontSize: `${size}px`, color, fontStyle: bold ? 'bold' : 'normal' }; }
-
-  textStyle(size, color, bold = false) { return { fontFamily: 'Arial', fontSize: `${size}px`, color, fontStyle: bold ? 'bold' : 'normal' }; }
 }
 
 export const game = new Phaser.Game({ type: Phaser.CANVAS, parent: 'game', width: GAME_CONFIG.canvas.width, height: GAME_CONFIG.canvas.height, backgroundColor: '#f7f1eb', scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }, scene: BubbleTeaScene });
