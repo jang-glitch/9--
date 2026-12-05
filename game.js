@@ -5,6 +5,7 @@ import { getLevel, getPromotionRankName, getRankName, LAST_LEVEL_ID } from './le
 import { drawMenuBoard, MENU_BOARD_FIRST_LEVEL_ID } from './menuBoard.js';
 import { getRegularVisit } from './regulars.js';
 import { drawIngredientCounter, playPressEffect, PRESS_EFFECT_MS } from './ingredientCounter.js';
+import { drawGlass } from './glass.js';
 import { getMoodOrderRecipeKey, MOOD_LINES } from './moodOrders.js';
 import { playClick, playMistake, playSuccess } from './sfx.js';
 
@@ -242,28 +243,9 @@ class BubbleTeaScene extends Phaser.Scene {
       const text = this.add.text(336, 224 + index * 26, `${index + 1}. ${step}${done ? ' ✓' : ''}`, this.playText(PLAY_FONT.body, color, current));
       if (!done && !current) text.setAlpha(MUTED_ALPHA);
     });
-    this.drawGlass(585, this.selectedSteps.length / order.steps.length);
+    drawGlass(this, 585, this.selectedSteps, order);
   }
 
-  drawGlass(centerX, fillRatio) {
-    const top = 250;
-    const bottom = 330;
-    const topHalf = 30;
-    const bottomHalf = 22;
-    const glass = this.add.graphics();
-    if (fillRatio > 0) {
-      const liquidTop = bottom - (bottom - top) * fillRatio;
-      const liquidHalf = bottomHalf + (topHalf - bottomHalf) * fillRatio;
-      glass.fillStyle(NEON.player, 0.45).fillPoints([
-        { x: centerX - bottomHalf, y: bottom }, { x: centerX + bottomHalf, y: bottom },
-        { x: centerX + liquidHalf, y: liquidTop }, { x: centerX - liquidHalf, y: liquidTop },
-      ], true);
-    }
-    glass.lineStyle(2, 0xf2f3f8, 0.8).strokePoints([
-      { x: centerX - topHalf, y: top }, { x: centerX + topHalf, y: top },
-      { x: centerX + bottomHalf, y: bottom }, { x: centerX - bottomHalf, y: bottom },
-    ], true, true);
-  }
 
   drawQueue() {
     this.add.text(700, 80, '대기열', this.playText(PLAY_FONT.body, PLAY_TEXT.light, true));

@@ -18,6 +18,8 @@ export const RECIPES = {
   mangoTea: {
     name: '성운 셰이크',
     mood: '위로',
+    // 셰이크를 누르면 잔의 층이 이 한 가지 색으로 섞인다(design.md '음료 색').
+    mixedColor: 0xc9479a,
     steps: ['얼음', '성운 원액', '크랜베리 주스', '라임', '셰이크'],
   },
 };

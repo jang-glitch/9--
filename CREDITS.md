@@ -10,7 +10,8 @@
 | `game.js` `drawHud()` | 남은 시간·매출·돈·경험치·시급 표시, 매출 진행 막대 | Phaser 3 텍스트와 도형 | Claude Code와 함께 작성한 코드 | 직접 제작 |
 | `game.js` `drawSign()` | '말해바(Bar)' 네온 간판 | Phaser 3 텍스트 + 그림자(빛 번짐) 효과 | Claude Code와 함께 작성한 코드 (가상 브랜드명, 실제 상표 아님) | 직접 제작 |
 | `game.js` `drawCustomer()` | 손님 그림(머리·눈·몸), 이름, 만족도 하트 | Phaser 3 원·둥근 사각형·텍스트 | Claude Code와 함께 작성한 코드 | 직접 제작 |
-| `game.js` `drawOrderCard()`, `drawGlass()` | 현재 주문 카드, 제조 단계 목록, 채워지는 잔 그림 | Phaser 3 그래픽(다각형)·텍스트 | Claude Code와 함께 작성한 코드 | 직접 제작 |
+| `game.js` `drawOrderCard()` | 현재 주문 카드, 제조 단계 목록 | Phaser 3 그래픽·텍스트 | Claude Code와 함께 작성한 코드 | 직접 제작 |
+| `glass.js` `drawGlass()` | 잔 그림과 잔에 쌓이는 재료 층, 얼음 조각, 탄산수 기포, 셰이크로 섞인 색, 우주 재료 층의 반짝이 | Phaser 3 그래픽(다각형·둥근 사각형·원)과 별 도형(star)으로 코드에서 그림. 이미지 파일 없음 | Claude Code와 함께 작성한 코드 | 직접 제작 |
 | `game.js` `drawQueue()` | 대기열 손님 카드 | Phaser 3 둥근 사각형·텍스트 | Claude Code와 함께 작성한 코드 | 직접 제작 |
 | `game.js` `playButton()`, `roundedPanel()` | 플레이 화면의 전달 버튼, 둥근 패널 | Phaser 3 그래픽(둥근 사각형) | Claude Code와 함께 작성한 코드 | 직접 제작 |
 | `ingredientCounter.js` `drawIngredientCounter()` | 제조대의 뒤쪽 선반·바 카운터와 재료 10개(병, 플라스크, 얼음 통, 과일 그릇, 민트 유리병, 주스 팩, 셰이커), 이름표, 우주 재료의 빛 | Phaser 3 그래픽(사각형·둥근 사각형·원·타원·다각형·선)과 텍스트로 코드에서 그림. 이미지 파일 없음 | Claude Code와 함께 작성한 코드 | 직접 제작 |

@@ -157,6 +157,11 @@ const INGREDIENT_ART = {
   '셰이크': { color: 0xa9b4c8, draw: drawShaker },
 };
 
+// 잔에 쌓이는 층도 같은 색을 쓴다(glass.js).
+export function getIngredientArt(name) {
+  return INGREDIENT_ART[name];
+}
+
 function drawBackdrop(scene) {
   const L = COUNTER_LAYOUT;
   const counterFrontTop = L.counterY + L.counterTopHeight;
