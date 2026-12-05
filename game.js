@@ -3,6 +3,7 @@ import { ACTIONS, RECIPES } from './game-data.js';
 import { buyUpgrade, getMaxSatisfaction, getWageBonus, loadProgress, resetProgress, saveProgress } from './progress.js';
 import { getLevel, getPromotionRankName, getRankName, LAST_LEVEL_ID } from './levelFormula.js';
 import { drawMenuBoard, MENU_BOARD_FIRST_LEVEL_ID } from './menuBoard.js';
+import { getRegularForSlot } from './regulars.js';
 import { playClick, playMistake, playSuccess } from './sfx.js';
 
 const COLORS = { ink: 0x2d2427, background: 0xf7f1eb, counter: 0xd8b99a, card: 0xffffff, accent: 0x8b3a52, good: 0x49764d, bad: 0xb44747 };
@@ -61,17 +62,21 @@ class BubbleTeaScene extends Phaser.Scene {
     this.feedback = '주문 순서대로 재료를 선택하세요.';
     this.finished = false;
     this.result = null;
-    this.orders = this.level.recipeKeys.map((recipeKey, index) => ({
-      id: index,
-      ...RECIPES[recipeKey],
-      customerName: `손님 ${index + 1}`,
-      appearAtSeconds: this.level.customerAppearAtSeconds[index],
-      appeared: false,
-      served: false,
-      waitSeconds: 0,
-      maxSatisfaction: getMaxSatisfaction(this.progress),
-      satisfaction: getMaxSatisfaction(this.progress),
-    }));
+    this.orders = this.level.recipeKeys.map((recipeKey, index) => {
+      const regular = getRegularForSlot(this.level.id, index);
+      return {
+        id: index,
+        ...RECIPES[regular?.recipeKey ?? recipeKey],
+        customerName: regular ? `${regular.job} ${regular.name}` : `손님 ${index + 1}`,
+        clothesColor: regular?.clothesColor ?? null,
+        appearAtSeconds: this.level.customerAppearAtSeconds[index],
+        appeared: false,
+        served: false,
+        waitSeconds: 0,
+        maxSatisfaction: getMaxSatisfaction(this.progress),
+        satisfaction: getMaxSatisfaction(this.progress),
+      };
+    });
     this.selectedOrderId = null;
     this.revealDueOrders();
     this.selectFirstAvailableOrder();
@@ -193,7 +198,7 @@ class BubbleTeaScene extends Phaser.Scene {
     this.add.circle(174, 212, 32, NEON.waiting);
     this.add.circle(162, 208, 4, NEON.background);
     this.add.circle(186, 208, 4, NEON.background);
-    this.add.graphics().fillStyle(NEON.waiting, 0.55).fillRoundedRect(134, 250, 80, 48, 18);
+    this.add.graphics().fillStyle(order.clothesColor ?? NEON.waiting, order.clothesColor ? 0.9 : 0.55).fillRoundedRect(134, 250, 80, 48, 18);
     this.add.text(174, 320, order.customerName, this.playText(PLAY_FONT.body, PLAY_TEXT.light, true)).setOrigin(0.5);
     const hearts = `만족도 ${'♥'.repeat(order.satisfaction)}${'♡'.repeat(order.maxSatisfaction - order.satisfaction)}`;
     this.add.text(174, 348, hearts, this.playText(PLAY_FONT.body, order.satisfaction <= 1 ? PLAY_TEXT.bad : PLAY_TEXT.light)).setOrigin(0.5);
@@ -249,6 +254,8 @@ class BubbleTeaScene extends Phaser.Scene {
       const lowSatisfaction = order.satisfaction <= 1;
       const status = this.add.text(684, y + 6, `${order.customerName} · ♥ ${order.satisfaction}/${order.maxSatisfaction} · 대기 ${order.waitSeconds}초`, this.playText(PLAY_FONT.small, lowSatisfaction ? PLAY_TEXT.bad : PLAY_TEXT.light));
       if (!lowSatisfaction) status.setAlpha(MUTED_ALPHA);
+      // 단골 손님은 카드 오른쪽 위에 옷 색을 작게 보여 준다.
+      if (order.clothesColor) this.add.circle(926, y - 16, 8, order.clothesColor);
       if (!this.isManufacturingLocked()) {
         this.add.rectangle(810, y, 270, 66, 0x000000, 0).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.selectOrder(order.id));
       }
