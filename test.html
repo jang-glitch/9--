@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>재료 그림 버튼 시안 (작업 28-1)</title>
+<style>
+  body { margin: 0; padding: 24px; background: #141726; color: #f2f3f8; font-family: Pretendard, "Malgun Gothic", sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  h2 { font-size: 17px; margin: 0 0 4px; }
+  p { margin: 4px 0; font-size: 14px; opacity: 0.8; }
+  section { margin: 28px 0; }
+  canvas { display: block; }
+  .compare { display: flex; flex-wrap: wrap; gap: 0 32px; }
+  .compare section { margin: 20px 0 8px; }
+  label { font-size: 14px; display: inline-block; margin: 6px 0; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>재료 그림 버튼 시안 (작업 28-1)</h1>
+<p>게임 화면 아래 제조대(960×230)를 실제 크기(게임 좌표 1px = 화면 1px)로 옮겼습니다. 게임은 창 크기에 맞춰 확대·축소되므로, 실제 게임에서는 창 너비에 따라 조금 더 크거나 작게 보입니다.</p>
+<p>버튼을 누르면 눌리는 느낌과 '선택한 재료' 줄이 바뀌는 것을 볼 수 있습니다. 게임 코드는 바뀌지 않았습니다.</p>
+
+<div class="compare">
+<section>
+  <h2>안 2 · 높이 52px (그림 위, 이름 아래)</h2>
+  <p>'선택한 재료' 줄과 버튼 사이 빈 공간을 써서 두 줄을 위로 올렸습니다. 가로 위치·너비는 같고, 그림 높이는 약 27px입니다.</p>
+  <canvas id="variant-b"></canvas>
+</section>
+
+<section>
+  <h2>안 3 · 바 카운터 진열</h2>
+  <p>테두리 없이 뒤쪽 선반(병 5개)과 앞쪽 카운터(통·그릇·팩·셰이커 5개)에 물건을 놓았습니다. 누르면 모든 물건이 들썩이고, 우주 재료(은하수 원액·성운 원액)만 재료 색으로 빛납니다.</p>
+  <p>클릭 영역은 안 2와 같은 크기(116×52)·가로 위치이고, 세로는 물건에 맞춰 조금 올렸습니다. <label><input type="checkbox" id="show-hit-areas"> 클릭 영역 보기</label></p>
+  <canvas id="variant-counter"></canvas>
+</section>
+</div>
+
+<section>
+  <h2>안 1 · 지금 크기 116×34px (그림 위, 이름 아래)</h2>
+  <p>버튼 위치·크기가 지금 게임과 같습니다. 그림 높이는 약 15px입니다.</p>
+  <canvas id="variant-a"></canvas>
+</section>
+
+<section>
+  <h2>참고 · 116×34px (그림 왼쪽, 이름 오른쪽)</h2>
+  <p>안 1에서 그림이 너무 작을 때 비교용입니다. 긴 이름(크랜베리 주스 등)은 폭에 맞춰 글자가 조금 작아집니다.</p>
+  <canvas id="variant-c"></canvas>
+</section>
+
+<section>
+  <h2>그림 확대 보기 (참고용, 3배)</h2>
+  <p>그림 모양을 자세히 보기 위한 확대입니다. 버튼 크기 비교에는 위의 실제 크기를 보세요.</p>
+  <canvas id="zoom"></canvas>
+</section>
+
+<script>
+// design.md 색
+const UI = { background: '#1E2233', panel: '#2A2F45', player: '#4FD8FF', light: '#F2F3F8', dark: '#1E2233', good: '#7CFF6B', pressed: '#161A28' };
+const FONT = 'Pretendard, "Malgun Gothic", sans-serif';
+
+// design.md '재료와 음료의 색'
+const INGREDIENTS = [
+  { name: '은하수 원액', color: '#3D6BFF', draw: drawGalaxyBottle },
+  { name: '성운 원액', color: '#FF4FB8', draw: drawNebulaFlask },
+  { name: '얼음', color: '#EAF8FF', draw: drawIce },
+  { name: '토닉워터', color: '#F4F1A6', draw: drawTonic },
+  { name: '탄산수', color: '#BFE8FF', draw: drawSoda },
+  { name: '라임', color: '#C4E83A', draw: drawLime },
+  { name: '민트', color: '#3DDCB0', draw: drawMint },
+  { name: '설탕 시럽', color: '#FFB347', draw: drawSyrup },
+  { name: '크랜베리 주스', color: '#D62A5E', draw: drawCranberry },
+  { name: '셰이크', color: '#A9B4C8', draw: drawShaker },
+];
+
+// ---- 그림: 모두 (cx, cy) 가운데, 높이 s 안에 그린다. Phaser Graphics로 옮기기 쉬운 도형만 쓴다.
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function circle(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); }
+
+function bottle(ctx, cx, cy, s, bodyWidth, color) {
+  const top = cy - s / 2;
+  const neckW = s * 0.2;
+  const neckH = s * 0.28;
+  const bodyH = s - neckH;
+  ctx.fillStyle = '#8A93A8';
+  ctx.fillRect(cx - neckW / 2 - 1, top, neckW + 2, s * 0.08);
+  ctx.fillStyle = color;
+  ctx.fillRect(cx - neckW / 2, top + s * 0.08, neckW, neckH);
+  roundRect(ctx, cx - bodyWidth / 2, top + neckH, bodyWidth, bodyH, Math.min(4, s * 0.15));
+  ctx.fill();
+  return { left: cx - bodyWidth / 2, top: top + neckH, width: bodyWidth, height: bodyH };
+}
+
+function drawGalaxyBottle(ctx, cx, cy, s, color) {
+  const body = bottle(ctx, cx, cy, s, s * 0.5, color);
+  ctx.fillStyle = '#FFFFFF';
+  circle(ctx, body.left + body.width * 0.3, body.top + body.height * 0.35, Math.max(0.8, s * 0.04)); ctx.fill();
+  circle(ctx, body.left + body.width * 0.65, body.top + body.height * 0.6, Math.max(0.8, s * 0.05)); ctx.fill();
+  circle(ctx, body.left + body.width * 0.4, body.top + body.height * 0.8, Math.max(0.6, s * 0.03)); ctx.fill();
+}
+
+function drawNebulaFlask(ctx, cx, cy, s, color) {
+  const top = cy - s / 2;
+  const r = s * 0.33;
+  const ballY = cy + s / 2 - r;
+  ctx.fillStyle = '#8A93A8';
+  ctx.fillRect(cx - s * 0.12, top, s * 0.24, s * 0.08);
+  ctx.fillStyle = color;
+  ctx.fillRect(cx - s * 0.1, top + s * 0.08, s * 0.2, ballY - top - s * 0.08);
+  circle(ctx, cx, ballY, r); ctx.fill();
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = Math.max(1, s * 0.06);
+  ctx.beginPath(); ctx.arc(cx, ballY, r * 0.5, Math.PI * 0.9, Math.PI * 2.1); ctx.stroke();
+}
+
+function drawIce(ctx, cx, cy, s, color) {
+  const size = s * 0.5;
+  [[-0.24, 0.12], [0.2, -0.12]].forEach(([dx, dy]) => {
+    roundRect(ctx, cx + dx * s - size / 2, cy + dy * s - size / 2, size, size, Math.max(1.5, s * 0.08));
+    ctx.fillStyle = color; ctx.fill();
+    ctx.strokeStyle = '#8FD3FF'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(cx + dx * s - size / 2 + size * 0.2, cy + dy * s - size / 2 + size * 0.2, size * 0.25, size * 0.12);
+  });
+}
+
+function drawTonic(ctx, cx, cy, s, color) {
+  const body = bottle(ctx, cx, cy, s, s * 0.36, color);
+  ctx.fillStyle = '#C9C46A';
+  ctx.fillRect(body.left, body.top + body.height * 0.35, body.width, body.height * 0.28);
+}
+
+function drawSoda(ctx, cx, cy, s, color) {
+  const body = bottle(ctx, cx, cy, s, s * 0.46, color);
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 1;
+  [[0.35, 0.3, 0.07], [0.62, 0.55, 0.09], [0.38, 0.75, 0.06]].forEach(([fx, fy, fr]) => {
+    circle(ctx, body.left + body.width * fx, body.top + body.height * fy, Math.max(1, s * fr)); ctx.stroke();
+  });
+}
+
+function drawLime(ctx, cx, cy, s, color) {
+  const r = s * 0.45;
+  circle(ctx, cx, cy, r); ctx.fillStyle = color; ctx.fill();
+  circle(ctx, cx, cy, r * 0.78); ctx.fillStyle = '#E3F59A'; ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = Math.max(1, s * 0.05);
+  for (let i = 0; i < 6; i += 1) {
+    const a = (Math.PI * 2 * i) / 6;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * r * 0.78, cy + Math.sin(a) * r * 0.78); ctx.stroke();
+  }
+}
+
+function drawMint(ctx, cx, cy, s, color) {
+  [[-0.17, -0.6], [0.17, 0.6]].forEach(([dx, angle]) => {
+    ctx.save();
+    ctx.translate(cx + dx * s, cy);
+    ctx.rotate(angle);
+    ctx.beginPath(); ctx.ellipse(0, 0, s * 0.2, s * 0.42, 0, 0, Math.PI * 2);
+    ctx.fillStyle = color; ctx.fill();
+    ctx.strokeStyle = '#1E8C6E'; ctx.lineWidth = Math.max(1, s * 0.05);
+    ctx.beginPath(); ctx.moveTo(0, -s * 0.36); ctx.lineTo(0, s * 0.36); ctx.stroke();
+    ctx.restore();
+  });
+}
+
+function drawSyrup(ctx, cx, cy, s, color) {
+  const top = cy - s / 2;
+  ctx.fillStyle = '#8A93A8';
+  ctx.fillRect(cx - s * 0.05, top, s * 0.1, s * 0.22);
+  ctx.fillRect(cx - s * 0.05, top, s * 0.28, s * 0.08);
+  roundRect(ctx, cx - s * 0.3, top + s * 0.25, s * 0.6, s * 0.75, Math.min(5, s * 0.18));
+  ctx.fillStyle = color; ctx.fill();
+  ctx.fillStyle = '#FFE0B0';
+  circle(ctx, cx, top + s * 0.65, s * 0.1); ctx.fill();
+}
+
+function drawCranberry(ctx, cx, cy, s, color) {
+  ctx.strokeStyle = '#3DDCB0'; ctx.lineWidth = Math.max(1, s * 0.06);
+  ctx.beginPath(); ctx.moveTo(cx, cy - s * 0.45); ctx.lineTo(cx - s * 0.18, cy - s * 0.05); ctx.moveTo(cx, cy - s * 0.45); ctx.lineTo(cx + s * 0.2, cy - s * 0.02); ctx.stroke();
+  [[-0.2, 0.12], [0.2, 0.15], [0, 0.3]].forEach(([dx, dy]) => {
+    circle(ctx, cx + dx * s, cy + dy * s, s * 0.2); ctx.fillStyle = color; ctx.fill();
+    circle(ctx, cx + dx * s - s * 0.06, cy + dy * s - s * 0.06, Math.max(0.8, s * 0.05)); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+  });
+}
+
+function drawShaker(ctx, cx, cy, s, color) {
+  const top = cy - s / 2;
+  ctx.fillStyle = color;
+  roundRect(ctx, cx - s * 0.1, top, s * 0.2, s * 0.12, 1.5); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx - s * 0.24, top + s * 0.14); ctx.lineTo(cx + s * 0.24, top + s * 0.14);
+  ctx.lineTo(cx + s * 0.28, top + s * 0.32); ctx.lineTo(cx - s * 0.28, top + s * 0.32);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx - s * 0.3, top + s * 0.35); ctx.lineTo(cx + s * 0.3, top + s * 0.35);
+  ctx.lineTo(cx + s * 0.22, top + s); ctx.lineTo(cx - s * 0.22, top + s);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#E4E9F2';
+  ctx.fillRect(cx - s * 0.18, top + s * 0.42, s * 0.06, s * 0.45);
+}
+
+// ---- 버튼
+function fitFont(ctx, text, sizePx, maxWidth) {
+  ctx.font = `bold ${sizePx}px ${FONT}`;
+  const width = ctx.measureText(text).width;
+  if (width <= maxWidth) return sizePx;
+  const fitted = Math.floor(sizePx * (maxWidth / width) * 10) / 10;
+  ctx.font = `bold ${fitted}px ${FONT}`;
+  return fitted;
+}
+
+function drawIngredientButton(ctx, button, layout, pressed) {
+  const { x, y, width, height, ingredient } = button;
+  const offsetY = pressed ? 2 : 0;
+  const left = x - width / 2;
+  const top = y - height / 2 + offsetY;
+  roundRect(ctx, left, top, width, height, 8);
+  ctx.fillStyle = pressed ? UI.pressed : UI.background; ctx.fill();
+  ctx.strokeStyle = UI.player; ctx.lineWidth = 2; ctx.stroke();
+  ctx.globalAlpha = pressed ? 0.8 : 1;
+  ctx.fillStyle = UI.light;
+  ctx.textBaseline = 'middle';
+  if (layout === 'side') {
+    const iconSize = 22;
+    ingredient.draw(ctx, left + 6 + iconSize / 2, top + height / 2, iconSize, ingredient.color);
+    ctx.fillStyle = UI.light;
+    ctx.textAlign = 'left';
+    fitFont(ctx, ingredient.name, 13, width - 34 - 6);
+    ctx.fillText(ingredient.name, left + 34, top + height / 2 + 1);
+  } else {
+    const pad = height >= 50 ? 4 : 2;
+    const labelHeight = 15;
+    const iconSize = height - pad * 2 - labelHeight - 1;
+    ingredient.draw(ctx, x, top + pad + iconSize / 2, iconSize, ingredient.color);
+    ctx.fillStyle = UI.light;
+    ctx.textAlign = 'center';
+    fitFont(ctx, ingredient.name, 13, width - 8);
+    ctx.fillText(ingredient.name, x, top + height - pad - labelHeight / 2);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---- 제조대 한 장면 (게임 y 370~600을 0~230으로 옮김)
+const PANEL = { width: 960, height: 230 };
+const VARIANTS = [
+  { id: 'variant-a', buttonHeight: 34, rowCenters: [160, 202], layout: 'stack' },
+  { id: 'variant-b', buttonHeight: 52, rowCenters: [132, 192], layout: 'stack' },
+  { id: 'variant-c', buttonHeight: 34, rowCenters: [160, 202], layout: 'side' },
+];
+
+// 제조대 위쪽 글자(제조대·안내·선택한 재료)와 배경
+function drawStationHeader(ctx, selected) {
+  ctx.clearRect(0, 0, PANEL.width, PANEL.height);
+  ctx.fillStyle = UI.panel; ctx.fillRect(0, 0, PANEL.width, PANEL.height);
+  ctx.fillStyle = 'rgba(79, 216, 255, 0.35)'; ctx.fillRect(0, 0, PANEL.width, 2);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillStyle = UI.light; ctx.font = `bold 18px ${FONT}`; ctx.fillText('제조대', 32, 16);
+  ctx.fillStyle = UI.good; ctx.font = `18px ${FONT}`; ctx.fillText('주문 순서대로 재료를 선택하세요.', 32, 46);
+  ctx.globalAlpha = 0.65; ctx.fillStyle = UI.light; ctx.font = `13px ${FONT}`;
+  ctx.fillText(`선택한 재료: ${selected.length ? selected.join(' → ') : '아직 없음'}`, 32, 80);
+  ctx.globalAlpha = 1;
+}
+
+function drawServeButton(ctx) {
+  roundRect(ctx, 755 - 80, 160 - 27, 160, 54, 8); ctx.fillStyle = UI.player; ctx.fill();
+  ctx.fillStyle = UI.dark; ctx.font = `bold 18px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('손님에게 전달', 755, 160);
+}
+
+// ---- 안 3: 바 카운터 진열. 아래 그림은 모두 (cx, 바닥 y) 위에 높이 s로 놓인다.
+function drawIceBucket(ctx, cx, baseY, s, color) {
+  const rimY = baseY - s * 0.6;
+  [[-0.24, 0.02], [0.02, -0.08], [0.26, 0.04]].forEach(([dx, dy]) => {
+    const size = s * 0.3;
+    roundRect(ctx, cx + dx * s - size / 2, rimY + dy * s - size * 0.75, size, size, 2);
+    ctx.fillStyle = color; ctx.fill();
+    ctx.strokeStyle = '#8FD3FF'; ctx.lineWidth = 1; ctx.stroke();
+  });
+  ctx.beginPath();
+  ctx.moveTo(cx - s * 0.55, rimY); ctx.lineTo(cx + s * 0.55, rimY);
+  ctx.lineTo(cx + s * 0.42, baseY); ctx.lineTo(cx - s * 0.42, baseY);
+  ctx.closePath(); ctx.fillStyle = '#8A93A8'; ctx.fill();
+  ctx.fillStyle = '#C3CAD8'; ctx.fillRect(cx - s * 0.57, rimY - 1, s * 1.14, 3);
+  ctx.fillStyle = '#6E7790'; ctx.fillRect(cx - s * 0.3, rimY + s * 0.22, s * 0.6, 2);
+}
+
+function drawLimeBowl(ctx, cx, baseY, s, color) {
+  const rimY = baseY - s * 0.4;
+  [[-0.3, 0], [0.3, 0], [0, -0.12]].forEach(([dx, dy]) => {
+    circle(ctx, cx + dx * s, rimY + dy * s, s * 0.22); ctx.fillStyle = color; ctx.fill();
+    circle(ctx, cx + dx * s, rimY + dy * s, s * 0.15); ctx.fillStyle = '#E3F59A'; ctx.fill();
+  });
+  ctx.beginPath(); ctx.ellipse(cx, rimY, s * 0.62, s * 0.4, 0, 0, Math.PI); ctx.closePath();
+  ctx.fillStyle = '#4A5170'; ctx.fill();
+  ctx.fillStyle = '#6A7396'; ctx.fillRect(cx - s * 0.62, rimY - 1, s * 1.24, 3);
+}
+
+function drawMintJar(ctx, cx, baseY, s, color) {
+  const jarTop = baseY - s * 0.6;
+  [[-0.5, -0.12], [0.45, 0.12], [-0.1, -0.02], [0.2, 0.06]].forEach(([angle, dx]) => {
+    ctx.save();
+    ctx.translate(cx + dx * s, jarTop - s * 0.12);
+    ctx.rotate(angle);
+    ctx.beginPath(); ctx.ellipse(0, 0, s * 0.11, s * 0.24, 0, 0, Math.PI * 2);
+    ctx.fillStyle = color; ctx.fill();
+    ctx.restore();
+  });
+  ctx.strokeStyle = '#1E8C6E'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(cx - s * 0.05, jarTop); ctx.lineTo(cx - s * 0.05, baseY - 4); ctx.moveTo(cx + s * 0.08, jarTop); ctx.lineTo(cx + s * 0.08, baseY - 4); ctx.stroke();
+  roundRect(ctx, cx - s * 0.3, jarTop, s * 0.6, s * 0.6, 4);
+  ctx.fillStyle = 'rgba(191, 232, 255, 0.22)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(191, 232, 255, 0.8)'; ctx.lineWidth = 1.5; ctx.stroke();
+}
+
+function drawJuiceCarton(ctx, cx, baseY, s, color) {
+  const width = s * 0.52;
+  const bodyTop = baseY - s * 0.72;
+  ctx.fillStyle = color;
+  ctx.fillRect(cx - width / 2, bodyTop, width, s * 0.72);
+  ctx.beginPath();
+  ctx.moveTo(cx - width / 2, bodyTop); ctx.lineTo(cx, bodyTop - s * 0.2); ctx.lineTo(cx + width / 2, bodyTop);
+  ctx.closePath(); ctx.fillStyle = '#A81E48'; ctx.fill();
+  ctx.fillStyle = color; ctx.fillRect(cx - s * 0.08, bodyTop - s * 0.27, s * 0.16, s * 0.08);
+  roundRect(ctx, cx - width * 0.36, bodyTop + s * 0.16, width * 0.72, s * 0.34, 2);
+  ctx.fillStyle = '#FFFFFF'; ctx.fill();
+  circle(ctx, cx - s * 0.05, bodyTop + s * 0.33, s * 0.07); ctx.fillStyle = color; ctx.fill();
+  circle(ctx, cx + s * 0.07, bodyTop + s * 0.3, s * 0.06); ctx.fill();
+}
+
+// 물건은 처음 시안(34px)의 약 1.5배. 선반 이름표는 선반 앞 모서리에, 카운터 이름표는 카운터 앞면에 달아 물건과 겹치지 않는다.
+const COUNTER_SCENE = {
+  wallTop: 97, shelfY: 148, plankHeight: 16, counterY: 212, counterTopHeight: 3, tagHeight: 15,
+  rowCenters: [123, 189], hitWidth: 116, hitHeight: 52, itemSizes: [50, 48],
+};
+const SCENE_COLORS = { wall: '#1B1F2F', ledge: '#4A5378', counterFront: '#363D58', neonEdge: 'rgba(79, 216, 255, 0.9)' };
+// 우주 재료만 누를 때 빛난다. 나머지 재료는 들썩이기만 한다.
+const SPACE_INGREDIENTS = ['은하수 원액', '성운 원액'];
+// 뒤쪽 선반에는 병, 앞쪽 카운터에는 통·그릇·팩·셰이커를 둔다.
+const SHELF_ITEMS = ['은하수 원액', '성운 원액', '토닉워터', '탄산수', '설탕 시럽'];
+const COUNTER_ITEMS = [
+  { name: '얼음', draw: drawIceBucket },
+  { name: '라임', draw: drawLimeBowl },
+  { name: '민트', draw: drawMintJar },
+  { name: '크랜베리 주스', draw: drawJuiceCarton },
+  { name: '셰이크', draw: (ctx, cx, baseY, s, color) => drawShaker(ctx, cx, baseY - s / 2, s, color) },
+];
+const PRESS_BOUNCE_MS = 220;
+const GLOW_FADE_MS = 260;
+
+function findIngredient(name) { return INGREDIENTS.find((item) => item.name === name); }
+
+function drawNameTag(ctx, cx, top, name) {
+  const height = COUNTER_SCENE.tagHeight;
+  ctx.font = `13px ${FONT}`;
+  const width = ctx.measureText(name).width + 10;
+  roundRect(ctx, cx - width / 2, top, width, height, 4);
+  ctx.fillStyle = 'rgba(20, 23, 38, 0.92)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(242, 243, 248, 0.25)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = UI.light; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(name, cx, top + height / 2 + 0.5);
+}
+
+function createCounterVariant() {
+  const canvas = document.getElementById('variant-counter');
+  const ctx = setupCanvas(canvas, PANEL.width, PANEL.height);
+  const showHitAreas = document.getElementById('show-hit-areas');
+  const scene = COUNTER_SCENE;
+  const items = [
+    ...SHELF_ITEMS.map((name, index) => {
+      const ingredient = findIngredient(name);
+      return { ingredient, row: 0, slot: index, draw: (c, cx, baseY, s) => ingredient.draw(c, cx, baseY - s / 2, s, ingredient.color) };
+    }),
+    ...COUNTER_ITEMS.map((item, index) => {
+      const ingredient = findIngredient(item.name);
+      return { ingredient, row: 1, slot: index, draw: (c, cx, baseY, s) => item.draw(c, cx, baseY, s, ingredient.color) };
+    }),
+  ].map((item) => ({ ...item, x: 70 + item.slot * 126, y: scene.rowCenters[item.row], glows: SPACE_INGREDIENTS.includes(item.ingredient.name) }));
+  const state = { selected: [], hoverIndex: -1, pressedIndex: -1, pressStart: 0, releaseIndex: -1, releaseTime: 0 };
+
+  function drawScene() {
+    const counterFrontTop = scene.counterY + scene.counterTopHeight;
+    ctx.fillStyle = SCENE_COLORS.wall; ctx.fillRect(0, scene.wallTop, 648, scene.counterY - scene.wallTop);
+    // 선반: 밝은 앞 모서리 + 네온 하늘색 윗선
+    ctx.fillStyle = SCENE_COLORS.ledge; ctx.fillRect(4, scene.shelfY, 640, scene.plankHeight);
+    ctx.fillStyle = SCENE_COLORS.neonEdge; ctx.fillRect(4, scene.shelfY, 640, 2);
+    // 카운터: 밝은 윗면 + 네온 하늘색 윗선 + 앞면
+    ctx.fillStyle = SCENE_COLORS.ledge; ctx.fillRect(0, scene.counterY, PANEL.width, scene.counterTopHeight);
+    ctx.fillStyle = SCENE_COLORS.counterFront; ctx.fillRect(0, counterFrontTop, PANEL.width, PANEL.height - counterFrontTop);
+    ctx.fillStyle = SCENE_COLORS.neonEdge; ctx.fillRect(0, scene.counterY, PANEL.width, 2);
+  }
+
+  function itemEffect(index, now) {
+    let lift = index === state.hoverIndex ? 1 : 0;
+    let glow = 0;
+    if (index === state.pressedIndex) {
+      const t = Math.min(1, (now - state.pressStart) / PRESS_BOUNCE_MS);
+      // 선반 병 위쪽에 '선택한 재료' 줄이 있어 최대 4px만 들썩인다.
+      lift = 1 + Math.sin(t * Math.PI) * 3;
+      glow = 1;
+    } else if (index === state.releaseIndex) {
+      glow = Math.max(0, 1 - (now - state.releaseTime) / GLOW_FADE_MS);
+    }
+    return { lift, glow: items[index].glows ? glow : 0 };
+  }
+
+  function render(now = performance.now()) {
+    drawStationHeader(ctx, state.selected);
+    drawScene();
+    let animating = false;
+    items.forEach((item, index) => {
+      const { lift, glow } = itemEffect(index, now);
+      if (index === state.pressedIndex && now - state.pressStart < PRESS_BOUNCE_MS) animating = true;
+      if (index === state.releaseIndex && now - state.releaseTime < GLOW_FADE_MS) animating = true;
+      const baseY = item.row === 0 ? scene.shelfY : scene.counterY;
+      ctx.save();
+      ctx.translate(0, -lift);
+      if (glow > 0) { ctx.shadowColor = item.ingredient.color; ctx.shadowBlur = 18 * glow; }
+      item.draw(ctx, item.x, baseY, scene.itemSizes[item.row]);
+      ctx.restore();
+      const tagTop = item.row === 0 ? scene.shelfY + (scene.plankHeight - scene.tagHeight) / 2 : scene.counterY + scene.counterTopHeight;
+      drawNameTag(ctx, item.x, tagTop, item.ingredient.name);
+      if (showHitAreas.checked) {
+        ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)'; ctx.lineWidth = 1;
+        ctx.strokeRect(item.x - scene.hitWidth / 2, item.y - scene.hitHeight / 2, scene.hitWidth, scene.hitHeight);
+        ctx.setLineDash([]);
+      }
+    });
+    drawServeButton(ctx);
+    if (animating) requestAnimationFrame(render);
+  }
+
+  function hitIndex(event) {
+    const rect = canvas.getBoundingClientRect();
+    const px = event.clientX - rect.left;
+    const py = event.clientY - rect.top;
+    return items.findIndex((item) => Math.abs(px - item.x) <= scene.hitWidth / 2 && Math.abs(py - item.y) <= scene.hitHeight / 2);
+  }
+
+  canvas.addEventListener('pointerdown', (event) => {
+    const index = hitIndex(event);
+    if (index < 0) return;
+    state.pressedIndex = index;
+    state.pressStart = performance.now();
+    const name = items[index].ingredient.name;
+    state.selected = state.selected.length >= 5 ? [name] : [...state.selected, name];
+    render();
+  });
+  const release = () => {
+    if (state.pressedIndex < 0) return;
+    state.releaseIndex = state.pressedIndex;
+    state.releaseTime = performance.now();
+    state.pressedIndex = -1;
+    render();
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointerleave', () => { state.hoverIndex = -1; release(); render(); });
+  canvas.addEventListener('pointermove', (event) => {
+    const index = hitIndex(event);
+    canvas.style.cursor = index >= 0 ? 'pointer' : 'default';
+    if (index !== state.hoverIndex) { state.hoverIndex = index; render(); }
+  });
+  showHitAreas.addEventListener('change', () => render());
+  render();
+}
+
+function setupCanvas(canvas, width, height) {
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = width * ratio;
+  canvas.height = height * ratio;
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  return ctx;
+}
+
+function createVariant(variant) {
+  const canvas = document.getElementById(variant.id);
+  const ctx = setupCanvas(canvas, PANEL.width, PANEL.height);
+  const buttons = INGREDIENTS.map((ingredient, index) => ({
+    ingredient,
+    x: 70 + (index % 5) * 126,
+    y: variant.rowCenters[Math.floor(index / 5)],
+    width: 116,
+    height: variant.buttonHeight,
+  }));
+  const state = { pressedIndex: -1, selected: [] };
+
+  function render() {
+    drawStationHeader(ctx, state.selected);
+    buttons.forEach((button, index) => drawIngredientButton(ctx, button, variant.layout, index === state.pressedIndex));
+    drawServeButton(ctx);
+  }
+
+  function hitIndex(event) {
+    const rect = canvas.getBoundingClientRect();
+    const px = event.clientX - rect.left;
+    const py = event.clientY - rect.top;
+    return buttons.findIndex((b) => Math.abs(px - b.x) <= b.width / 2 && Math.abs(py - b.y) <= b.height / 2);
+  }
+
+  canvas.addEventListener('pointerdown', (event) => {
+    state.pressedIndex = hitIndex(event);
+    if (state.pressedIndex < 0) return;
+    const name = buttons[state.pressedIndex].ingredient.name;
+    state.selected = state.selected.length >= 5 ? [name] : [...state.selected, name];
+    render();
+  });
+  const release = () => { if (state.pressedIndex >= 0) { state.pressedIndex = -1; render(); } };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointerleave', release);
+  canvas.addEventListener('pointermove', (event) => { canvas.style.cursor = hitIndex(event) >= 0 ? 'pointer' : 'default'; });
+  render();
+}
+
+function drawZoom() {
+  const scale = 3;
+  const cell = 120;
+  const width = cell * 5;
+  const height = cell * 2;
+  const ctx = setupCanvas(document.getElementById('zoom'), width, height);
+  ctx.fillStyle = UI.background; ctx.fillRect(0, 0, width, height);
+  INGREDIENTS.forEach((ingredient, index) => {
+    const cx = (index % 5) * cell + cell / 2;
+    const cy = Math.floor(index / 5) * cell + 50;
+    ingredient.draw(ctx, cx, cy, 27 * scale * 0.8, ingredient.color);
+    ctx.fillStyle = UI.light; ctx.font = `13px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText(`${ingredient.name} ${ingredient.color}`, cx, cy + 44);
+  });
+}
+
+VARIANTS.forEach(createVariant);
+createCounterVariant();
+drawZoom();
+</script>
+</body>
+</html>
