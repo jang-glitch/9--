@@ -2,6 +2,7 @@ import { GAME_CONFIG } from './config.js';
 import { ACTIONS, RECIPES } from './game-data.js';
 import { buyUpgrade, getMaxSatisfaction, getWageBonus, loadProgress, resetProgress, saveProgress } from './progress.js';
 import { getLevel, getPromotionRankName, getRankName, LAST_LEVEL_ID } from './levelFormula.js';
+import { drawMenuBoard, MENU_BOARD_FIRST_LEVEL_ID } from './menuBoard.js';
 import { playClick, playMistake, playSuccess } from './sfx.js';
 
 const COLORS = { ink: 0x2d2427, background: 0xf7f1eb, counter: 0xd8b99a, card: 0xffffff, accent: 0x8b3a52, good: 0x49764d, bad: 0xb44747 };
@@ -10,6 +11,9 @@ const PLAY_TEXT = { light: '#f2f3f8', dark: '#1e2233', player: '#4fd8ff', good: 
 const PLAY_FONT = { family: 'Pretendard, "Malgun Gothic", sans-serif', big: 32, body: 18, small: 13 };
 const MUTED_ALPHA = 0.65;
 const LAST_LEVEL_INDEX = LAST_LEVEL_ID - 1;
+const SMALL_SIGN_FONT_SIZE = 24;
+// HUD(아래 끝 70)와 손님 패널·주문 카드(위 끝 166) 사이, 대기열 카드(왼쪽 끝 675) 왼쪽
+const MENU_BOARD_AREA = { left: 172, top: 76, width: 492, height: 86 };
 
 function getQueryStageIndex() {
   const id = Number(new URLSearchParams(window.location.search).get(GAME_CONFIG.startup.stageQueryParameter));
@@ -163,6 +167,18 @@ class BubbleTeaScene extends Phaser.Scene {
   }
 
   drawSign() {
+    if (this.level.id >= MENU_BOARD_FIRST_LEVEL_ID) {
+      // 레벨 6부터는 간판을 왼쪽 위로 줄여 옮기고, 간판 오른쪽 가로 띠에 메뉴판을 둔다.
+      this.add.text(28, 119, '말해바(Bar)', this.playText(SMALL_SIGN_FONT_SIZE, PLAY_TEXT.player, true))
+        .setOrigin(0, 0.5).setShadow(0, 0, PLAY_TEXT.player, 10, false, true);
+      drawMenuBoard(this, MENU_BOARD_AREA, {
+        panelColor: NEON.panel,
+        title: this.playText(PLAY_FONT.small, PLAY_TEXT.light, true),
+        steps: this.playText(PLAY_FONT.small),
+        stepsAlpha: MUTED_ALPHA,
+      });
+      return;
+    }
     this.add.text(480, 116, '말해바(Bar)', this.playText(PLAY_FONT.big, PLAY_TEXT.player, true))
       .setOrigin(0.5).setShadow(0, 0, PLAY_TEXT.player, 14, false, true);
   }
