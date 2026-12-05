@@ -12,7 +12,9 @@
 | `game.js` `drawCustomer()` | 손님 그림(머리·눈·몸), 이름, 만족도 하트 | Phaser 3 원·둥근 사각형·텍스트 | Claude Code와 함께 작성한 코드 | 직접 제작 |
 | `game.js` `drawOrderCard()`, `drawGlass()` | 현재 주문 카드, 제조 단계 목록, 채워지는 잔 그림 | Phaser 3 그래픽(다각형)·텍스트 | Claude Code와 함께 작성한 코드 | 직접 제작 |
 | `game.js` `drawQueue()` | 대기열 손님 카드 | Phaser 3 둥근 사각형·텍스트 | Claude Code와 함께 작성한 코드 | 직접 제작 |
-| `game.js` `playButton()`, `roundedPanel()` | 플레이 화면의 재료 버튼, 전달 버튼, 둥근 패널 | Phaser 3 그래픽(둥근 사각형) | Claude Code와 함께 작성한 코드 | 직접 제작 |
+| `game.js` `playButton()`, `roundedPanel()` | 플레이 화면의 전달 버튼, 둥근 패널 | Phaser 3 그래픽(둥근 사각형) | Claude Code와 함께 작성한 코드 | 직접 제작 |
+| `ingredientCounter.js` `drawIngredientCounter()` | 제조대의 뒤쪽 선반·바 카운터와 재료 10개(병, 플라스크, 얼음 통, 과일 그릇, 민트 유리병, 주스 팩, 셰이커), 이름표, 우주 재료의 빛 | Phaser 3 그래픽(사각형·둥근 사각형·원·타원·다각형·선)과 텍스트로 코드에서 그림. 이미지 파일 없음 | Claude Code와 함께 작성한 코드 | 직접 제작 |
+| `test.html` | 재료 진열 시안(안 1~3) | Canvas 2D 도형으로 코드에서 그림. 이미지 파일 없음 | Claude Code와 함께 작성한 코드 | 직접 제작 |
 | `game.js` `drawResult()`, `button()` | 결과 화면(성공·실패 안내, 바 업그레이드 버튼) | Phaser 3 도형·텍스트 | Claude Code와 함께 작성한 코드 | 직접 제작 |
 | `style.css` `:root` | 게임 화면 바깥 여백의 남색 배경 | CSS 배경색 | Claude Code와 함께 작성한 코드 | 직접 제작 |
 | `store/make-images.html` `drawIcon()` | 원스토어 대표 아이콘 512×512 | 게임 속 잔 모양에 빨대·과일 장식을 더해 Canvas 도형으로 그리고 PNG로 저장 | Claude Code와 함께 작성한 코드 | 직접 제작 |

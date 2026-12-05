@@ -4,6 +4,7 @@ import { buyUpgrade, getMaxSatisfaction, getWageBonus, loadProgress, resetProgre
 import { getLevel, getPromotionRankName, getRankName, LAST_LEVEL_ID } from './levelFormula.js';
 import { drawMenuBoard, MENU_BOARD_FIRST_LEVEL_ID } from './menuBoard.js';
 import { getRegularVisit } from './regulars.js';
+import { drawIngredientCounter, playPressEffect, PRESS_EFFECT_MS } from './ingredientCounter.js';
 import { getMoodOrderRecipeKey, MOOD_LINES } from './moodOrders.js';
 import { playClick, playMistake, playSuccess } from './sfx.js';
 
@@ -154,6 +155,7 @@ class BubbleTeaScene extends Phaser.Scene {
   }
 
   render() {
+    this.tweens.killAll();
     this.children.removeAll(true);
     this.add.rectangle(480, 300, GAME_CONFIG.canvas.width, GAME_CONFIG.canvas.height, NEON.background);
     this.add.rectangle(480, 35, GAME_CONFIG.canvas.width, 70, NEON.panel);
@@ -289,11 +291,16 @@ class BubbleTeaScene extends Phaser.Scene {
     this.add.text(32, 386, '제조대', this.playText(PLAY_FONT.body, PLAY_TEXT.light, true));
     this.add.text(32, 416, feedback, this.playText(PLAY_FONT.body, feedback.includes('틀') ? PLAY_TEXT.bad : PLAY_TEXT.good));
     this.add.text(32, 450, `선택한 재료: ${this.selectedSteps.length ? this.selectedSteps.join(' → ') : '아직 없음'}`, this.playText(PLAY_FONT.small)).setAlpha(MUTED_ALPHA);
-    ACTIONS.forEach((action, index) => {
-      const x = 70 + (index % 5) * 126;
-      const y = 530 + Math.floor(index / 5) * 42;
-      this.playButton(x, y, 116, 34, action, () => this.chooseStep(action), this.finished || !order || this.isDrinkReady(), false);
+    const counter = drawIngredientCounter(this, {
+      actions: ACTIONS,
+      disabled: this.finished || !order || this.isDrinkReady(),
+      hoveredAction: this.hoveredAction,
+      labelStyle: this.playText(PLAY_FONT.small),
+      onChoose: (action) => this.chooseStep(action),
+      onHover: (action) => { this.hoveredAction = action; },
     });
+    const pressElapsed = this.lastPress ? this.time.now - this.lastPress.time : Infinity;
+    if (pressElapsed < PRESS_EFFECT_MS) playPressEffect(this, counter.get(this.lastPress.action), pressElapsed);
     this.playButton(755, 530, 160, 54, this.isDrinkReady() ? '손님에게 전달' : '제조 중', () => this.serveOrder(), !this.isDrinkReady() || this.finished, true);
   }
 
@@ -301,6 +308,7 @@ class BubbleTeaScene extends Phaser.Scene {
     const order = this.getSelectedOrder();
     if (this.finished || !order || this.isDrinkReady()) return;
     playClick();
+    this.lastPress = { action, time: this.time.now };
     if (action !== order.steps[this.selectedSteps.length]) {
       playMistake();
       this.selectedSteps = [];
