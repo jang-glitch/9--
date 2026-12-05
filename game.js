@@ -286,6 +286,10 @@ class BubbleTeaScene extends Phaser.Scene {
       this.finishLevel(this.sales >= this.level.targetSales, '모든 주문을 전달했습니다!');
       return;
     }
+    if (this.sales >= this.level.targetSales) {
+      this.finishLevel(true, '목표 매출을 달성했습니다!');
+      return;
+    }
     this.render();
   }
 
