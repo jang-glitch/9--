@@ -4,6 +4,7 @@ import { buyUpgrade, getMaxSatisfaction, getWageBonus, loadProgress, resetProgre
 import { getLevel, getPromotionRankName, getRankName, LAST_LEVEL_ID } from './levelFormula.js';
 import { drawMenuBoard, MENU_BOARD_FIRST_LEVEL_ID } from './menuBoard.js';
 import { getRegularVisit } from './regulars.js';
+import { getMoodOrderRecipeKey, MOOD_LINES } from './moodOrders.js';
 import { playClick, playMistake, playSuccess } from './sfx.js';
 
 const COLORS = { ink: 0x2d2427, background: 0xf7f1eb, counter: 0xd8b99a, card: 0xffffff, accent: 0x8b3a52, good: 0x49764d, bad: 0xb44747 };
@@ -16,6 +17,9 @@ const SMALL_SIGN_FONT_SIZE = 24;
 // HUD(아래 끝 70)와 손님 패널·주문 카드(위 끝 166) 사이, 대기열 카드(왼쪽 끝 675) 왼쪽
 const MENU_BOARD_AREA = { left: 172, top: 76, width: 492, height: 86 };
 const USUAL_ORDER_TITLE = '"늘 마시던 걸로"';
+// 기분 주문 대사: 주문서에서는 잔 그림 왼쪽 폭에 맞춰 줄을 바꾸고, 대기열 카드에서는 카드 폭에 맞춰 자른다.
+const MOOD_LINE_WRAP_WIDTH = 205;
+const QUEUE_TITLE_MAX_WIDTH = 250;
 
 // "늘 마시던 걸로" 주문은 메뉴 이름을 보여 주지 않는다.
 function getOrderTitle(order) {
@@ -71,12 +75,14 @@ class BubbleTeaScene extends Phaser.Scene {
     this.orders = this.level.recipeKeys.map((recipeKey, index) => {
       const visit = getRegularVisit(this.level.id, index);
       const regular = visit?.regular;
+      const moodRecipeKey = regular ? null : getMoodOrderRecipeKey(this.level.id, index);
       return {
         id: index,
-        ...RECIPES[regular?.recipeKey ?? recipeKey],
+        ...RECIPES[regular?.recipeKey ?? moodRecipeKey ?? recipeKey],
         customerName: regular ? `${regular.job} ${regular.name}` : `손님 ${index + 1}`,
         clothesColor: regular?.clothesColor ?? null,
         usualOrder: visit?.usualOrder ?? false,
+        moodLine: moodRecipeKey ? MOOD_LINES[moodRecipeKey] : null,
         appearAtSeconds: this.level.customerAppearAtSeconds[index],
         appeared: false,
         served: false,
@@ -221,9 +227,13 @@ class BubbleTeaScene extends Phaser.Scene {
     }
     this.add.text(336, 176, '현재 주문', this.playText(PLAY_FONT.small)).setAlpha(MUTED_ALPHA);
     this.add.text(628, 176, `판매가 ${GAME_CONFIG.rewards.orderPrice}코인`, this.playText(PLAY_FONT.small, PLAY_TEXT.good)).setOrigin(1, 0);
-    this.add.text(336, 194, getOrderTitle(order), this.playText(PLAY_FONT.body, PLAY_TEXT.light, true));
-    // "늘 마시던 걸로" 주문은 제조 순서를 보여 주지 않는다.
-    if (!order.usualOrder) order.steps.forEach((step, index) => {
+    if (order.moodLine) {
+      this.add.text(336, 194, `"${order.moodLine}"`, { ...this.playText(PLAY_FONT.body, PLAY_TEXT.light, true), wordWrap: { width: MOOD_LINE_WRAP_WIDTH } });
+    } else {
+      this.add.text(336, 194, getOrderTitle(order), this.playText(PLAY_FONT.body, PLAY_TEXT.light, true));
+    }
+    // "늘 마시던 걸로"와 기분 주문은 제조 순서를 보여 주지 않는다.
+    if (!order.usualOrder && !order.moodLine) order.steps.forEach((step, index) => {
       const done = index < this.selectedSteps.length;
       const current = index === this.selectedSteps.length;
       const color = done ? PLAY_TEXT.good : current ? PLAY_TEXT.player : PLAY_TEXT.light;
@@ -259,7 +269,9 @@ class BubbleTeaScene extends Phaser.Scene {
       const selected = order.id === this.selectedOrderId;
       const y = 140 + index * 78;
       this.roundedPanel(810, y, 270, 66, selected ? NEON.player : NEON.waiting, selected ? 3 : 2);
-      this.add.text(684, y - 24, getOrderTitle(order), this.playText(PLAY_FONT.body, PLAY_TEXT.light, selected));
+      const titleStyle = this.playText(PLAY_FONT.body, PLAY_TEXT.light, selected);
+      if (order.moodLine) this.addTruncatedQuote(684, y - 24, order.moodLine, titleStyle, QUEUE_TITLE_MAX_WIDTH);
+      else this.add.text(684, y - 24, getOrderTitle(order), titleStyle);
       const lowSatisfaction = order.satisfaction <= 1;
       const status = this.add.text(684, y + 6, `${order.customerName} · ♥ ${order.satisfaction}/${order.maxSatisfaction} · 대기 ${order.waitSeconds}초`, this.playText(PLAY_FONT.small, lowSatisfaction ? PLAY_TEXT.bad : PLAY_TEXT.light));
       if (!lowSatisfaction) status.setAlpha(MUTED_ALPHA);
@@ -417,6 +429,15 @@ class BubbleTeaScene extends Phaser.Scene {
       return;
     }
     this.add.rectangle(x, y, width, height, 0x000000, 0).setInteractive({ useHandCursor: true }).on('pointerdown', handler);
+  }
+
+  // 따옴표로 감싼 문장이 maxWidth를 넘으면 뒤를 잘라 "…"를 붙인다.
+  addTruncatedQuote(x, y, sentence, style, maxWidth) {
+    const label = this.add.text(x, y, `"${sentence}"`, style);
+    for (let length = sentence.length - 1; length > 0 && label.width > maxWidth; length -= 1) {
+      label.setText(`"${sentence.slice(0, length).trimEnd()}…"`);
+    }
+    return label;
   }
 
   playText(size, color = PLAY_TEXT.light, bold = false) { return { fontFamily: PLAY_FONT.family, fontSize: `${size}px`, color, fontStyle: bold ? 'bold' : 'normal' }; }
