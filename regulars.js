@@ -19,8 +19,18 @@ const REGULAR_VISITS = {
   ],
 };
 
+// 레벨 8부터: 짝수 레벨은 민수, 홀수 레벨은 지은이 한 번 "늘 마시던 걸로"로 온다.
+// 값은 손님 순서이며, 목표 주문 수의 약 2/3 지점(목표보다 3~5건 앞)이다.
+const ALTERNATING_USUAL_ORDER_NUMBERS = { 8: 5, 9: 5, 10: 6, 11: 6, 12: 7, 13: 8, 14: 8, 15: 9 };
+
+function getVisits(levelId) {
+  const customerNumber = ALTERNATING_USUAL_ORDER_NUMBERS[levelId];
+  if (!customerNumber) return REGULAR_VISITS[levelId] ?? [];
+  return [{ customerNumber, regularId: levelId % 2 === 0 ? 'minsu' : 'jieun', usualOrder: true }];
+}
+
 // 이 자리에 오는 단골과 "늘 마시던 걸로" 여부. 단골 자리가 아니면 null.
 export function getRegularVisit(levelId, customerIndex) {
-  const visit = REGULAR_VISITS[levelId]?.find((item) => item.customerNumber === customerIndex + 1);
+  const visit = getVisits(levelId).find((item) => item.customerNumber === customerIndex + 1);
   return visit ? { regular: REGULARS[visit.regularId], usualOrder: visit.usualOrder } : null;
 }
