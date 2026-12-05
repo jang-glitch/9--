@@ -1,7 +1,6 @@
 import { GAME_CONFIG } from './config.js';
 import { ACTIONS, RECIPES } from './game-data.js';
 import { buyUpgrade, getMaxSatisfaction, getWageBonus, loadProgress, resetProgress, saveProgress } from './progress.js';
-import { STAGE_DATA } from './stageData.js';
 import { getLevel, LAST_LEVEL_ID } from './levelFormula.js';
 import { playClick, playMistake, playSuccess } from './sfx.js';
 
@@ -10,6 +9,7 @@ const NEON = { background: 0x1e2233, panel: 0x2a2f45, player: 0x4fd8ff, waiting:
 const PLAY_TEXT = { light: '#f2f3f8', dark: '#1e2233', player: '#4fd8ff', good: '#7cff6b', bad: '#ff5a36' };
 const PLAY_FONT = { family: 'Pretendard, "Malgun Gothic", sans-serif', big: 32, body: 18, small: 13 };
 const MUTED_ALPHA = 0.65;
+const LAST_LEVEL_INDEX = LAST_LEVEL_ID - 1;
 
 function getQueryStageIndex() {
   const id = Number(new URLSearchParams(window.location.search).get(GAME_CONFIG.startup.stageQueryParameter));
@@ -21,6 +21,12 @@ class BubbleTeaScene extends Phaser.Scene {
   create() {
     this.progress = loadProgress();
     this.queryStageIndex = getQueryStageIndex();
+    if (this.progress.gameCompleted && this.progress.currentStageIndex < LAST_LEVEL_INDEX) {
+      // 레벨 3이 마지막이던 MVP 때 완료한 저장은 레벨 4부터 이어서 한다.
+      this.progress.gameCompleted = false;
+      this.progress.currentStageIndex += 1;
+      saveProgress(this.progress);
+    }
     if (this.queryStageIndex === null && this.progress.gameCompleted) {
       this.showGameComplete();
       return;
@@ -29,15 +35,15 @@ class BubbleTeaScene extends Phaser.Scene {
   }
 
   showGameComplete() {
-    this.levelIndex = STAGE_DATA.length - 1;
-    this.level = STAGE_DATA[this.levelIndex];
+    this.levelIndex = LAST_LEVEL_INDEX;
+    this.level = getLevel(this.levelIndex);
     this.remainingTime = 0;
     this.sales = this.level.targetSales;
     this.selectedSteps = [];
     this.orders = [];
     this.selectedOrderId = null;
     this.finished = true;
-    this.result = { success: true, message: 'MVP 3개 레벨을 모두 완료했습니다.' };
+    this.result = { success: true, message: `${LAST_LEVEL_ID}개 레벨을 모두 완료했습니다.` };
     this.render();
   }
 
@@ -299,8 +305,8 @@ class BubbleTeaScene extends Phaser.Scene {
     if (this.clock) this.clock.remove(false);
     this.result = { success, message };
     if (this.queryStageIndex === null && success) {
-      this.progress.currentStageIndex = Math.min(this.levelIndex + 1, STAGE_DATA.length - 1);
-      if (this.levelIndex === STAGE_DATA.length - 1) this.progress.gameCompleted = true;
+      this.progress.currentStageIndex = Math.min(this.levelIndex + 1, LAST_LEVEL_INDEX);
+      if (this.levelIndex === LAST_LEVEL_INDEX) this.progress.gameCompleted = true;
     }
     if (this.queryStageIndex === null && !success) this.progress.currentStageIndex = this.levelIndex;
     saveProgress(this.progress);
@@ -319,8 +325,7 @@ class BubbleTeaScene extends Phaser.Scene {
       const label = purchased ? `${upgrade.name} · 구매 완료` : `${upgrade.name} · ${upgrade.cost}코인`;
       this.button(480, 282 + index * 44, 280, 34, label, () => this.purchaseUpgrade(upgrade.id), purchased || this.progress.coins < upgrade.cost, purchased ? COLORS.good : COLORS.accent);
     });
-    // 일반 진행의 마지막 레벨은 작업 21 전까지 레벨 3이다. ?stage로 들어간 레벨 15는 다음 레벨이 없으므로 마지막으로 본다.
-    const isLast = this.levelIndex === STAGE_DATA.length - 1 || this.level.id === LAST_LEVEL_ID;
+    const isLast = this.levelIndex === LAST_LEVEL_INDEX;
     const nextLabel = success && !isLast ? '다음 레벨' : success ? '새 게임' : '다시 도전';
     this.button(480, 445, 220, 50, nextLabel, () => this.continueFromResult(success, isLast), false, COLORS.accent);
   }
