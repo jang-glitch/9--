@@ -90,8 +90,11 @@ class BubbleTeaScene extends Phaser.Scene {
 
   revealDueOrders() {
     const elapsed = this.level.timeLimitSeconds - this.remainingTime;
+    // 대기열이 꽉 차면 등장 시점이 지난 손님도 자리가 날 때까지 기다린다.
     this.orders.filter((order) => !order.appeared && order.appearAtSeconds <= elapsed)
-      .forEach((order) => { order.appeared = true; });
+      .forEach((order) => {
+        if (this.getAvailableOrders().length < GAME_CONFIG.customer.maxQueueSize) order.appeared = true;
+      });
   }
 
   revealNextOrder() {
@@ -284,6 +287,7 @@ class BubbleTeaScene extends Phaser.Scene {
     this.progress.coins += GAME_CONFIG.rewards.orderPrice + getWageBonus(this.progress);
     this.progress.experience += GAME_CONFIG.rewards.experiencePerOrder;
     this.selectedSteps = [];
+    this.revealDueOrders();
     this.feedback = `${order.customerName} 주문 완료! +${GAME_CONFIG.rewards.orderPrice}코인, 시급 +${getWageBonus(this.progress)}코인, 경험치 +${GAME_CONFIG.rewards.experiencePerOrder}`;
     if (!this.getAvailableOrders().length) this.revealNextOrder();
     this.selectFirstAvailableOrder();

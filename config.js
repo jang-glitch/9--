@@ -19,6 +19,7 @@ export const GAME_CONFIG = {
     initialSatisfaction: 3,
     failureSatisfaction: 0,
     waitingSatisfactionIntervalSeconds: 20,
+    maxQueueSize: 5,
   },
   rewards: {
     orderPrice: 10,
