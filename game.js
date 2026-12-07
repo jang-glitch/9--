@@ -12,6 +12,7 @@ import { drawSpeechBubble } from './speechBubble.js';
 import { drawCustomerFigure, getCustomerLook, getGenericLookCount } from './customerFigure.js';
 import { COUNTER_TOP_Y, drawBarBack, drawBarCounter } from './barBackground.js';
 import { playClick, playMistake, playSuccess } from './sfx.js';
+import { playServeEffect, SERVE_EFFECT_MS } from './serveEffect.js';
 
 const NEON = { background: 0x1e2233, panel: 0x2a2f45, player: 0x4fd8ff, waiting: 0xb57cff, good: 0x7cff6b, bad: 0xff5a36 };
 const PLAY_TEXT = { light: '#f2f3f8', dark: '#1e2233', player: '#4fd8ff', good: '#7cff6b', bad: '#ff5a36' };
@@ -115,6 +116,7 @@ class BubbleTeaScene extends Phaser.Scene {
     this.feedback = '주문 순서대로 재료를 선택하세요.';
     this.finished = false;
     this.result = null;
+    this.lastServeTime = undefined;
     this.clearReaction();
     this.orders = this.level.recipeKeys.map((recipeKey, index) => {
       const visit = getRegularVisit(this.level.id, index);
@@ -220,7 +222,22 @@ class BubbleTeaScene extends Phaser.Scene {
     this.drawOrderCard();
     this.drawQueue();
     this.drawStation();
+    this.drawServeEffect();
     if (this.finished) this.drawResult();
+  }
+
+  // 전달 효과(작업 29-9): 잔 가운데(drawGlass 자리)에서 HUD 매출 숫자 쪽으로 '+판매가'가 날아간다.
+  drawServeEffect() {
+    const elapsedMs = this.lastServeTime === undefined ? Infinity : this.time.now - this.lastServeTime;
+    if (elapsedMs >= SERVE_EFFECT_MS) return;
+    playServeEffect(this, {
+      from: { x: 585, y: 290 },
+      to: { x: 250, y: 40 },
+      label: `+${GAME_CONFIG.rewards.orderPrice}`,
+      textStyle: this.playText(PLAY_FONT.body, PLAY_TEXT.good, true),
+      salesText: this.salesText,
+      elapsedMs,
+    });
   }
 
   drawHud() {
@@ -228,7 +245,7 @@ class BubbleTeaScene extends Phaser.Scene {
     label(28, `레벨 ${this.level.id} · ${getRankName(this.level.id)}`);
     this.add.text(28, 24, `${this.remainingTime}초`, this.playText(PLAY_FONT.big, this.remainingTime <= 10 ? PLAY_TEXT.bad : PLAY_TEXT.light, true));
     label(220, '매출 / 목표 (코인)');
-    this.add.text(220, 22, `${this.sales} / ${this.level.targetSales}`, this.playText(PLAY_FONT.big, PLAY_TEXT.light, true));
+    this.salesText = this.add.text(220, 22, `${this.sales} / ${this.level.targetSales}`,this.playText(PLAY_FONT.big, PLAY_TEXT.light, true));
     const salesRatio = Math.min(1, this.sales / this.level.targetSales);
     this.add.rectangle(220, 63, 180, 4, NEON.background).setOrigin(0, 0.5);
     if (salesRatio > 0) this.add.rectangle(220, 63, 180 * salesRatio, 4, NEON.good).setOrigin(0, 0.5);
@@ -447,6 +464,7 @@ class BubbleTeaScene extends Phaser.Scene {
     const order = this.getSelectedOrder();
     if (!order || !this.isDrinkReady() || this.finished) return;
     playSuccess();
+    this.lastServeTime = this.time.now;
     order.served = true;
     this.showReaction(order, pickSuccessLine(order), true);
     this.sales += GAME_CONFIG.rewards.orderPrice;

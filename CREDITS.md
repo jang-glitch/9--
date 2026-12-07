@@ -17,6 +17,7 @@
 | `speechBubble.js` `drawSpeechBubble()` | 손님 말풍선(둥근 사각형과 꼬리) | Phaser 3 그래픽(둥근 사각형·삼각형·선)과 텍스트 | Claude Code와 함께 작성한 코드 | 직접 제작 |
 | `game.js` `drawOrderCard()` | 현재 주문 카드, 제조 단계 목록 | Phaser 3 그래픽·텍스트 | Claude Code와 함께 작성한 코드 | 직접 제작 |
 | `glass.js` `drawGlass()` | 잔 그림과 잔에 쌓이는 재료 층, 얼음 조각, 탄산수 기포, 셰이크로 섞인 색, 우주 재료 층의 반짝이 | Phaser 3 그래픽(다각형·둥근 사각형·원)과 별 도형(star)으로 코드에서 그림. 이미지 파일 없음 | Claude Code와 함께 작성한 코드 | 직접 제작 |
+| `serveEffect.js` `playServeEffect()` | 전달 효과('+판매가' 글자가 잔에서 HUD 매출로 날아가고 매출 숫자가 잠깐 커짐, 작업 29-9) | Phaser 3 텍스트와 트윈 | Claude Code와 함께 작성한 코드 | 직접 제작 |
 | `game.js` `drawQueue()` | 대기열 손님 카드 | Phaser 3 둥근 사각형·텍스트 | Claude Code와 함께 작성한 코드 | 직접 제작 |
 | `game.js` `playButton()`, `roundedPanel()` | 플레이 화면의 전달 버튼, 둥근 패널 | Phaser 3 그래픽(둥근 사각형) | Claude Code와 함께 작성한 코드 | 직접 제작 |
 | `ingredientCounter.js` `drawIngredientCounter()` | 제조대 카운터 위 낮은 금속 진열대와 재료 10개(병, 플라스크, 얼음 통, 과일 그릇, 민트 유리병, 주스 팩, 셰이커), 이름표, 우주 재료의 빛 | Phaser 3 그래픽(사각형·둥근 사각형·원·타원·다각형·선)과 텍스트로 코드에서 그림. 이미지 파일 없음 | Claude Code와 함께 작성한 코드 | 직접 제작 |
