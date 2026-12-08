@@ -1,4 +1,4 @@
-# CREDITS — 말해바(Bar)
+# CREDITS — 우주 바텐더
 
 이 게임에는 외부 이미지 파일과 소리 파일이 없다. 그래픽은 모두 코드로 그리고, 효과음은 모두 코드로 합성한다.
 
@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | `game.js` `render()` | 화면 그리는 순서(바 배경 → HUD 판 → 간판·손님·카운터 → 주문서·대기열·제조대) | Phaser 3 도형(rectangle)과 `barBackground.js` 그림 | Claude Code와 함께 작성한 코드 | 직접 제작 |
 | `game.js` `drawHud()` | 남은 시간·매출·돈·경험치·시급 표시, 매출 진행 막대 | Phaser 3 텍스트와 도형 | Claude Code와 함께 작성한 코드 | 직접 제작 |
-| `game.js` `drawSign()` | '말해바(Bar)' 네온 간판 | Phaser 3 텍스트 + 그림자(빛 번짐) 효과 | Claude Code와 함께 작성한 코드 (가상 브랜드명, 실제 상표 아님) | 직접 제작 |
+| `game.js` `drawSign()` | '우주 바' 네온 간판 | Phaser 3 텍스트 + 그림자(빛 번짐) 효과 | Claude Code와 함께 작성한 코드 (가상 브랜드명, 실제 상표 아님) | 직접 제작 |
 | `game.js` `drawCustomer()`, `drawNameChip()`, `drawReaction()` | 카운터 너머 손님 자리(테두리 없음)의 손님 그림·이름표(이름과 만족도 하트)·주문·반응 말풍선 배치, 반응에 맞는 표정 고르기 | Phaser 3 그래픽·텍스트, `customerFigure.js`·`speechBubble.js`·`barBackground.js` | Claude Code와 함께 작성한 코드 | 직접 제작 |
 | `customerFigure.js` `drawCustomerFigure()` | 손님 그림(달걀형 얼굴·귀·목·어깨, 머리 모양 8종, 일반 손님 6가지와 단골 민수·지은 외형, 기본·기쁨·실망 표정) | Phaser 3 그래픽(다각형·원·타원·호·선)으로 코드에서 그림. 이미지 파일 없음 | Claude Code와 함께 작성한 코드 | 직접 제작 |
 | `customer-test.html` | 손님 모습 시안(작업 29-7) | Canvas 2D 도형으로 코드에서 그림. 이미지 파일 없음 | Claude Code와 함께 작성한 코드 | 직접 제작 |

@@ -30,8 +30,8 @@ const PROMOTION_NOTES = {
 const ENDING_TEXT = {
   title: '축하합니다! 바 오너가 되었습니다',
   // 뜻이 끊기지 않게 정한 자리에서 줄을 바꾼다.
-  message: '견습 바텐더로 시작한 말해바,\n이제 당신의 가게입니다.',
-  nextGoal: '다음 목표: 말해바 2호점 오픈!',
+  message: '견습 바텐더로 시작한 우주 바,\n이제 당신의 가게입니다.',
+  nextGoal: '다음 목표: 우주 바 2호점 오픈!',
 };
 const SMALL_SIGN_FONT_SIZE = 24;
 // HUD(아래 끝 70)와 손님 패널·주문 카드(위 끝 166) 사이, 대기열 카드(왼쪽 끝 675) 왼쪽
@@ -306,7 +306,7 @@ class BubbleTeaScene extends Phaser.Scene {
   drawSign() {
     if (this.level.id >= MENU_BOARD_FIRST_LEVEL_ID) {
       // 레벨 6부터는 간판을 왼쪽 위로 줄여 옮기고, 간판 오른쪽 가로 띠에 메뉴판을 둔다.
-      this.add.text(28, 119, '말해바(Bar)', this.playText(SMALL_SIGN_FONT_SIZE, PLAY_TEXT.player, true))
+      this.add.text(28, 119, '우주 바', this.playText(SMALL_SIGN_FONT_SIZE, PLAY_TEXT.player, true))
         .setOrigin(0, 0.5).setShadow(0, 0, PLAY_TEXT.player, 10, false, true);
       drawMenuBoard(this, MENU_BOARD_AREA, {
         panelColor: NEON.panel,
@@ -316,7 +316,7 @@ class BubbleTeaScene extends Phaser.Scene {
       });
       return;
     }
-    this.add.text(480, 116, '말해바(Bar)', this.playText(PLAY_FONT.big, PLAY_TEXT.player, true))
+    this.add.text(480, 116, '우주 바', this.playText(PLAY_FONT.big, PLAY_TEXT.player, true))
       .setOrigin(0.5).setShadow(0, 0, PLAY_TEXT.player, 14, false, true);
   }
 
