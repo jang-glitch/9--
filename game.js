@@ -14,6 +14,7 @@ import { COUNTER_TOP_Y, drawBarBack, drawBarCounter } from './barBackground.js';
 import { playClick, playMistake, playSuccess } from './sfx.js';
 import { playServeEffect, SERVE_EFFECT_MS } from './serveEffect.js';
 import { drawTitleScreen } from './titleScreen.js';
+import { ENTER_MS, playCustomerEnter, playCustomerLeave } from './customerMotion.js';
 
 const NEON = { background: 0x1e2233, panel: 0x2a2f45, player: 0x4fd8ff, waiting: 0xb57cff, good: 0x7cff6b, bad: 0xff5a36 };
 const PLAY_TEXT = { light: '#f2f3f8', dark: '#1e2233', player: '#4fd8ff', good: '#7cff6b', bad: '#ff5a36' };
@@ -150,6 +151,8 @@ class BubbleTeaScene extends Phaser.Scene {
     this.finished = false;
     this.result = null;
     this.lastServeTime = undefined;
+    // 손님 칸에 보이는 손님(바뀌면 올라오며 나타난다, 작업 29-11). 주문 번호가 레벨마다 0부터라 레벨을 시작할 때 비운다.
+    this.shownCustomerId = null;
     this.clearReaction();
     this.orders = this.level.recipeKeys.map((recipeKey, index) => {
       const visit = getRegularVisit(this.level.id, index);
@@ -314,13 +317,17 @@ class BubbleTeaScene extends Phaser.Scene {
     // 전달 성공 반응 중에는 방금 받은 손님의 그림·이름·반응만 보인다. 주문서와 제조대는 이미 다음 손님 것이다.
     const servedOrder = this.reaction?.success ? this.reaction.order : null;
     if (servedOrder) {
-      this.drawCustomerFigure(servedOrder, 'happy');
+      this.shownCustomerId = servedOrder.id;
+      const figure = this.drawCustomerFigure(servedOrder, 'happy');
       drawBarCounter(this);
-      this.drawNameChip(servedOrder, false);
+      const nameChip = this.drawNameChip(servedOrder, false);
+      // 반응 마지막 0.3초 동안 손님 그림과 이름표가 흐려진다. 반응 말풍선은 끝까지 선명하다.
+      playCustomerLeave(this, [figure, ...nameChip], this.time.now - this.reaction.time, SUCCESS_REACTION_SHOW_MS);
       this.drawReaction();
       return;
     }
     if (!order) {
+      this.shownCustomerId = null;
       drawBarCounter(this);
       this.drawReaction();
       this.drawWaitingText();
@@ -328,7 +335,14 @@ class BubbleTeaScene extends Phaser.Scene {
     }
     // 틀린 재료 반응은 틀린 그 손님에게만 실망 표정을 보인다(다른 손님 카드를 골랐으면 기본 표정).
     const mistakeReaction = this.reaction && !this.reaction.success && this.reaction.order.id === order.id;
-    this.drawCustomerFigure(order, mistakeReaction ? 'sad' : 'neutral');
+    const figure = this.drawCustomerFigure(order, mistakeReaction ? 'sad' : 'neutral');
+    // 보이는 손님이 바뀌면 손님 그림만 카운터 아래에서 올라온다. 이름표·주문 말풍선은 바로 보인다.
+    if (this.shownCustomerId !== order.id) {
+      this.shownCustomerId = order.id;
+      this.customerEnterTime = this.time.now;
+    }
+    const enterElapsed = this.time.now - this.customerEnterTime;
+    if (enterElapsed < ENTER_MS) playCustomerEnter(this, figure, enterElapsed);
     drawBarCounter(this);
     this.drawNameChip(order, true);
     // 오른쪽 칸: 지금 손님의 주문 말풍선(손님이 지금 손님인 동안 계속 보인다)
@@ -339,10 +353,10 @@ class BubbleTeaScene extends Phaser.Scene {
   // 왼쪽 칸: 카운터 너머 손님(design.md '손님 그림'). expression: 'neutral' | 'happy' | 'sad'
   drawCustomerFigure(order, expression) {
     const L = CUSTOMER_LAYOUT;
-    drawCustomerFigure(this, L.figureX, L.faceY, getCustomerLook(order), expression, { scale: L.figureScale, bodyBottomY: COUNTER_TOP_Y });
+    return drawCustomerFigure(this, L.figureX, L.faceY, getCustomerLook(order), expression, { scale: L.figureScale, bodyBottomY: COUNTER_TOP_Y });
   }
 
-  // 손님 가슴 높이의 이름표: "이름 ♥♥♡" 한 줄. 전달 성공 반응 중에는 하트를 뺀다.
+  // 손님 가슴 높이의 이름표: "이름 ♥♥♡" 한 줄. 전달 성공 반응 중에는 하트를 뺀다. 판과 글자를 돌려준다(퇴장 때 함께 흐려진다).
   drawNameChip(order, showHearts) {
     const { figureX: x, nameChipY: y } = CUSTOMER_LAYOUT;
     const name = this.add.text(0, y, order.customerName, this.playText(PLAY_FONT.small, PLAY_TEXT.light, true)).setOrigin(0, 0.5);
@@ -350,7 +364,7 @@ class BubbleTeaScene extends Phaser.Scene {
       ? this.add.text(0, y, `${'♥'.repeat(order.satisfaction)}${'♡'.repeat(order.maxSatisfaction - order.satisfaction)}`, this.playText(16, order.satisfaction <= 1 ? PLAY_TEXT.bad : PLAY_TEXT.light)).setOrigin(0, 0.5)
       : null;
     const width = name.width + (hearts ? hearts.width + 8 : 0) + 16;
-    this.add.graphics()
+    const chip = this.add.graphics()
       .fillStyle(NAME_CHIP_COLOR, 0.9).fillRoundedRect(x - width / 2, y - 12, width, 24, 12)
       .lineStyle(1, 0xf2f3f8, 0.25).strokeRoundedRect(x - width / 2, y - 12, width, 24, 12);
     name.setX(x - width / 2 + 8);
@@ -359,6 +373,7 @@ class BubbleTeaScene extends Phaser.Scene {
       hearts.setX(name.x + name.width + 8);
       this.children.bringToTop(hearts);
     }
+    return hearts ? [chip, name, hearts] : [chip, name];
   }
 
   // 손님이 없을 때 안내. 창문 위에서도 읽히게 어두운 판 위에 쓴다.
@@ -384,7 +399,7 @@ class BubbleTeaScene extends Phaser.Scene {
   // 틀린 재료면 그 손님이 지금 손님으로 보일 때 실망 표정을 보인다.
   showReaction(order, line, success) {
     this.reactionTimer?.remove(false);
-    this.reaction = { speaker: order.customerName, line, success, order };
+    this.reaction = { speaker: order.customerName, line, success, order, time: this.time.now };
     this.reactionTimer = this.time.delayedCall(success ? SUCCESS_REACTION_SHOW_MS : MISTAKE_REACTION_SHOW_MS, () => {
       this.reaction = null;
       if (!this.finished) this.render();
