@@ -13,6 +13,7 @@ import { drawCustomerFigure, getCustomerLook, getGenericLookCount } from './cust
 import { COUNTER_TOP_Y, drawBarBack, drawBarCounter } from './barBackground.js';
 import { playClick, playMistake, playSuccess } from './sfx.js';
 import { playServeEffect, SERVE_EFFECT_MS } from './serveEffect.js';
+import { drawTitleScreen } from './titleScreen.js';
 
 const NEON = { background: 0x1e2233, panel: 0x2a2f45, player: 0x4fd8ff, waiting: 0xb57cff, good: 0x7cff6b, bad: 0xff5a36 };
 const PLAY_TEXT = { light: '#f2f3f8', dark: '#1e2233', player: '#4fd8ff', good: '#7cff6b', bad: '#ff5a36' };
@@ -84,11 +85,43 @@ class BubbleTeaScene extends Phaser.Scene {
       this.progress.currentStageIndex += 1;
       saveProgress(this.progress);
     }
-    if (this.queryStageIndex === null && this.progress.gameCompleted) {
-      this.showGameComplete();
+    // ?stage=N으로 열면 첫 화면을 건너뛴다.
+    if (this.queryStageIndex !== null) {
+      this.startLevel(this.queryStageIndex);
       return;
     }
-    this.startLevel(this.queryStageIndex ?? this.progress.currentStageIndex);
+    this.showTitle();
+  }
+
+  // 첫 화면(작업 29-10): 시간이 흐르지 않고, '영업 시작'을 누르면 저장된 레벨(다 깬 저장이면 엔딩)로 간다.
+  showTitle() {
+    if (this.clock) this.clock.remove(false);
+    this.clearReaction();
+    this.tweens.killAll();
+    this.children.removeAll(true);
+    drawTitleScreen(this, {
+      layout: CUSTOMER_LAYOUT,
+      colors: NEON,
+      font: PLAY_FONT,
+      textColors: PLAY_TEXT,
+      mutedAlpha: MUTED_ALPHA,
+      statusLine: this.getTitleStatusLine(),
+      onStart: () => {
+        if (this.progress.gameCompleted) this.showGameComplete();
+        else this.startLevel(this.progress.currentStageIndex);
+      },
+    });
+  }
+
+  // spec.md '첫 화면' 이어서 할 레벨. 레벨 1이고 모은 돈이 없으면 처음으로 본다.
+  getTitleStatusLine() {
+    const { coins, currentStageIndex, gameCompleted } = this.progress;
+    if (gameCompleted) return `바 오너 달성! · 보유 돈 ${coins}코인`;
+    const levelId = currentStageIndex + 1;
+    if (currentStageIndex === GAME_CONFIG.player.initialStageIndex && coins === GAME_CONFIG.player.initialCoins) {
+      return `레벨 ${levelId} · ${getRankName(levelId)}부터 시작합니다`;
+    }
+    return `레벨 ${levelId} · ${getRankName(levelId)} · 보유 돈 ${coins}코인`;
   }
 
   showGameComplete() {
@@ -546,7 +579,7 @@ class BubbleTeaScene extends Phaser.Scene {
     }, false, true);
   }
 
-  // spec.md '엔딩': 레벨 15를 성공하면 바 오너가 되는 한 화면. "처음부터"는 저장을 초기화하고 레벨 1부터 시작한다.
+  // spec.md '엔딩': 레벨 15를 성공하면 바 오너가 되는 한 화면. "처음부터"는 저장을 초기화하고 첫 화면으로 간다.
   drawEnding() {
     // 뒤 게임 화면의 글자가 비치지 않도록 거의 불투명하게 가린다.
     this.add.rectangle(480, 300, 960, 600, NEON.background, 0.98);
@@ -560,7 +593,7 @@ class BubbleTeaScene extends Phaser.Scene {
     if (success && isLast) {
       this.progress = resetProgress();
       this.queryStageIndex = null;
-      this.startLevel(GAME_CONFIG.player.initialStageIndex);
+      this.showTitle();
       return;
     }
     this.startLevel(success ? this.levelIndex + 1 : this.levelIndex);
