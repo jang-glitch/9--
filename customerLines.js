@@ -17,6 +17,12 @@ const REGULAR_USUAL_SUCCESS_LINES = {
   민수: '역시 기억하시네요. 오늘도 고마워요.',
   지은: '제 취향 기억해 주셨네요!',
 };
+// 기분 주문 손님에게 전달에 성공했을 때 쓰는 전용 반응(작업 29-13). 키는 메뉴의 어울리는 기분(game-data.js의 mood).
+const MOOD_SUCCESS_LINES = {
+  '기분 전환': ['이제 좀 정신이 드네요.', '머리가 좀 맑아지네요.'],
+  축하: ['합격 기념으로 딱이네요!', '오늘은 이걸로 자축할게요.'],
+  위로: ['좀 살 것 같네요.', '고마워요. 내일은 좀 낫겠죠.'],
+};
 
 function pickOne(lines) {
   return lines[Math.floor(Math.random() * lines.length)];
@@ -28,6 +34,7 @@ export function pickOrderLine(recipeKey) {
 
 export function pickSuccessLine(order) {
   if (order.usualOrder && REGULAR_USUAL_SUCCESS_LINES[order.regularName]) return REGULAR_USUAL_SUCCESS_LINES[order.regularName];
+  if (order.moodLine && MOOD_SUCCESS_LINES[order.mood]) return pickOne(MOOD_SUCCESS_LINES[order.mood]);
   return pickOne(SUCCESS_LINES);
 }
 
