@@ -9,7 +9,7 @@ import { drawGlass } from './glass.js';
 
 export const TITLE_TEXT = {
   title: '말해바(Bar)',
-  subtitle: '누구든, 언제든 한 잔의 위로가 있는 곳',
+  subtitle: '우주 정거장의 작은 바',
   greeting: '오늘도 한 잔 부탁해요!',
   hint: '주문서 순서대로 재료를 눌러 칵테일을 만드세요',
   start: '영업 시작',

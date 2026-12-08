@@ -30,7 +30,7 @@ const PROMOTION_NOTES = {
 const ENDING_TEXT = {
   title: '축하합니다! 바 오너가 되었습니다',
   // 뜻이 끊기지 않게 정한 자리에서 줄을 바꾼다.
-  message: '이제 말해바는 누구든, 언제든\n위로받으러 올 수 있는 모두의 힐링 공간입니다.',
+  message: '견습 바텐더로 시작한 말해바,\n이제 당신의 가게입니다.',
   nextGoal: '다음 목표: 말해바 2호점 오픈!',
 };
 const SMALL_SIGN_FONT_SIZE = 24;
