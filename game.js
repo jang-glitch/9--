@@ -53,6 +53,8 @@ const CUSTOMER_LAYOUT = {
 // 전달 성공 반응은 받은 손님만 보이는 짧은 장면이라 1.5초, 틀린 재료 반응은 2초.
 const SUCCESS_REACTION_SHOW_MS = 1500;
 const MISTAKE_REACTION_SHOW_MS = 2000;
+// 화면 전환(design.md '화면 전환', 작업 29-12): 검정에서 0.3초 동안 밝아진다.
+const SCREEN_FADE_MS = 300;
 
 // "늘 마시던 걸로"와 기분 주문은 메뉴 이름을 보여 주지 않는다.
 function getOrderTitle(order) {
@@ -112,6 +114,12 @@ class BubbleTeaScene extends Phaser.Scene {
         else this.startLevel(this.progress.currentStageIndex);
       },
     });
+    this.fadeInScreen();
+  }
+
+  // 화면 전체(카메라) 효과라 1초마다 다시 그려도 끊기지 않고, 입력을 막지 않는다.
+  fadeInScreen() {
+    this.cameras.main.fadeIn(SCREEN_FADE_MS, 0, 0, 0);
   }
 
   // spec.md '첫 화면' 이어서 할 레벨. 레벨 1이고 모은 돈이 없으면 처음으로 본다.
@@ -136,6 +144,7 @@ class BubbleTeaScene extends Phaser.Scene {
     this.finished = true;
     this.result = { success: true, message: ENDING_TEXT.title };
     this.render();
+    this.fadeInScreen();
   }
 
   startLevel(levelIndex) {
@@ -186,6 +195,7 @@ class BubbleTeaScene extends Phaser.Scene {
     this.selectFirstAvailableOrder();
     this.render();
     this.clock = this.time.addEvent({ delay: GAME_CONFIG.clock.tickMilliseconds, loop: true, callback: () => this.tick() });
+    this.fadeInScreen();
   }
 
   tick() {
@@ -549,6 +559,8 @@ class BubbleTeaScene extends Phaser.Scene {
     if (this.queryStageIndex === null && !success) this.progress.currentStageIndex = this.levelIndex;
     saveProgress(this.progress);
     this.render();
+    // 승진 화면과 엔딩만 페이드로 나온다(일반 결과 화면은 그대로).
+    if (this.showingPromotion || (success && this.levelIndex === LAST_LEVEL_INDEX)) this.fadeInScreen();
   }
 
   drawResult() {
