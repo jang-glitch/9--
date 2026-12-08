@@ -53,11 +53,11 @@ function buildLayers(selectedSteps, recipe) {
 }
 
 // 우주 재료 층은 반짝이가 천천히 깜빡인다. 화면을 다시 그려도 깜빡임이 이어지도록 시각으로 위상을 맞춘다.
-function addSparkles(scene, cx, yBottom, yTop) {
+function addSparkles(scene, cx, yBottom, yTop, offsetY) {
   const phase = (scene.time.now % SPARKLE_PERIOD_MS) / SPARKLE_PERIOD_MS;
   SPARKLES.forEach(([fx, fy], index) => {
     const y = yBottom - (yBottom - yTop) * fy;
-    const sparkle = scene.add.star(cx + fx * (halfWidthAt(y) - 5), y, 4, 1, 3.5, 0xffffff);
+    const sparkle = scene.add.star(cx + fx * (halfWidthAt(y) - 5), y + offsetY, 4, 1, 3.5, 0xffffff);
     const offset = index / SPARKLES.length;
     scene.tweens.addCounter({
       from: 0, to: 1, duration: SPARKLE_PERIOD_MS, repeat: -1,
@@ -66,8 +66,11 @@ function addSparkles(scene, cx, yBottom, yTop) {
   });
 }
 
-export function drawGlass(scene, centerX, selectedSteps, recipe) {
-  const g = scene.add.graphics();
+// bottomY: 잔 아래 끝 높이(첫 화면 대표 칵테일, 29-10 수정). 넘기지 않으면 주문서 옆 자리 그대로다.
+export function drawGlass(scene, centerX, selectedSteps, recipe, { bottomY = GLASS.bottom } = {}) {
+  // 잔은 주문서 옆 높이로 그리고, 그림 전체를 offsetY만큼 옮긴다.
+  const offsetY = bottomY - GLASS.bottom;
+  const g = scene.add.graphics().setY(offsetY);
   let yBottom = GLASS.bottom;
   const sparkleBands = [];
   buildLayers(selectedSteps, recipe).forEach((layer) => {
@@ -94,8 +97,8 @@ export function drawGlass(scene, centerX, selectedSteps, recipe) {
       g.lineStyle(1, 0x8fd3ff).strokeRoundedRect(centerX + dx - ICE_CUBE_SIZE / 2, y - ICE_CUBE_SIZE / 2, ICE_CUBE_SIZE, ICE_CUBE_SIZE, 2);
     });
   }
-  sparkleBands.forEach(([bandBottom, bandTop]) => addSparkles(scene, centerX, bandBottom, bandTop));
-  scene.add.graphics().lineStyle(2, 0xf2f3f8, 0.8).strokePoints([
+  sparkleBands.forEach(([bandBottom, bandTop]) => addSparkles(scene, centerX, bandBottom, bandTop, offsetY));
+  scene.add.graphics().setY(offsetY).lineStyle(2, 0xf2f3f8, 0.8).strokePoints([
     { x: centerX - GLASS.topHalf, y: GLASS.top }, { x: centerX + GLASS.topHalf, y: GLASS.top },
     { x: centerX + GLASS.bottomHalf, y: GLASS.bottom }, { x: centerX - GLASS.bottomHalf, y: GLASS.bottom },
   ], true, true);
